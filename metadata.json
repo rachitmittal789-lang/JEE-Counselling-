@@ -1,0 +1,6 @@
+{
+  "name": "PW JEE College Predictor",
+  "description": "Find Your College. Compare Your Options. Make the Right Choice. Interactive JEE Main & Advanced college predictor, preference sheet builder, comparison tool, and counselling prototype for Physics Wallah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
