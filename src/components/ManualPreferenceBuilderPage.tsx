@@ -33,6 +33,7 @@ import {
   StudentProfile,
 } from '../types/college';
 import { evaluateManualOrder } from '../utils/manualPreferenceEvaluator';
+import { CutoffDetailsModal } from './CutoffDetailsModal';
 
 const BRANCH_OPTIONS = [
   'Computer Science',
@@ -165,6 +166,8 @@ export const ManualPreferenceBuilderPage: React.FC<
   const [manualSearch, setManualSearch] = useState('');
   const [selectedAddId, setSelectedAddId] = useState('');
   const [localAddNotice, setLocalAddNotice] = useState<string | null>(null);
+  const [cutoffModalProgram, setCutoffModalProgram] =
+    useState<PredictedProgram | null>(null);
 
   const manualPrograms = useMemo(
     () => manualChoices.map((c) => c.program),
@@ -874,8 +877,8 @@ export const ManualPreferenceBuilderPage: React.FC<
 
       {/* SECOND & THIRD SECTIONS – MY MANUAL PREFERENCE LIST + LIVE SUGGESTIONS */}
       {requirements && (
-        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="px-6 sm:px-8 py-5 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+        <section className="bg-white border border-slate-200 rounded-2xl">
+          <div className="px-6 sm:px-8 py-5 bg-slate-50 border-b border-slate-200 rounded-t-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A]">
                 Step 2: My Manual Preference List
@@ -1168,9 +1171,21 @@ export const ManualPreferenceBuilderPage: React.FC<
 
                           <div>
                             <p className="text-xs font-bold text-[#334155] mb-0.5">
-                              Probability
+                              Probability &amp; Cutoffs
                             </p>
-                            {renderProbBadge(p.probability)}
+                            <div className="flex flex-wrap items-center gap-2">
+                              {renderProbBadge(p.probability)}
+
+                              <button
+                                type="button"
+                                onClick={() => setCutoffModalProgram(p)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-[13px] font-bold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer whitespace-nowrap no-print"
+                                aria-label={`View cutoff details for ${p.shortName} ${p.branchShort}`}
+                              >
+                                <span>View Cutoff Details</span>
+                                <Info className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                              </button>
+                            </div>
                           </div>
 
                           <div className="flex items-center gap-1.5 no-print">
@@ -1313,6 +1328,15 @@ export const ManualPreferenceBuilderPage: React.FC<
             </div>
           </div>
         </section>
+      )}
+
+      {/* Historical Cutoff Details Modal (stays within Manual Preference Builder) */}
+      {cutoffModalProgram && (
+        <CutoffDetailsModal
+          program={cutoffModalProgram}
+          profile={profile}
+          onClose={() => setCutoffModalProgram(null)}
+        />
       )}
     </div>
   );

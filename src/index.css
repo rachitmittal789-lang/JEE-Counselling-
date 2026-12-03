@@ -21,6 +21,81 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Subtle PW floating blue-and-white light animations (compositor-only) */
+@keyframes pw-light-drift {
+  0% {
+    transform: translateX(-55%) skewX(-18deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  82% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(185%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pw-border-gleam {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(300%);
+    opacity: 0;
+  }
+}
+
+@keyframes pw-counselling-sheen {
+  0%,
+  55% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.65;
+  }
+  88%,
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.pw-nav-light-beam {
+  animation: pw-light-drift 9.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.pw-nav-border-gleam {
+  animation: pw-border-gleam 11s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.pw-counselling-sheen {
+  animation: pw-counselling-sheen 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-nav-light-beam,
+  .pw-nav-border-gleam,
+  .pw-counselling-sheen {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
