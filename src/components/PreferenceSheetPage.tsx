@@ -40,6 +40,10 @@ interface PreferenceSheetPageProps {
   compareIds: string[];
   onToggleCompare: (program: PredictedProgram) => void;
   onBookCounselling: () => void;
+  onSyncGeneratedList?: (
+    strategy: PreferenceStrategyKey,
+    items: PreferenceListItem[]
+  ) => void;
 }
 
 const BRANCH_CHOICES = [
@@ -108,6 +112,7 @@ export const PreferenceSheetPage: React.FC<PreferenceSheetPageProps> = ({
   compareIds,
   onToggleCompare,
   onBookCounselling,
+  onSyncGeneratedList,
 }) => {
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
@@ -199,9 +204,11 @@ export const PreferenceSheetPage: React.FC<PreferenceSheetPageProps> = ({
     );
     setGeneratedLists(strategies);
 
-    if (approach === 'Branch First') setActiveStrategy('Branch First');
-    else if (approach === 'College First') setActiveStrategy('College First');
-    else setActiveStrategy('Balanced Strategy');
+    let targetStrategy: PreferenceStrategyKey = 'Balanced Strategy';
+    if (approach === 'Branch First') targetStrategy = 'Branch First';
+    else if (approach === 'College First') targetStrategy = 'College First';
+    setActiveStrategy(targetStrategy);
+    onSyncGeneratedList?.(targetStrategy, strategies[targetStrategy]);
 
     setSavedNotice(false);
     setStep(5);
@@ -215,6 +222,7 @@ export const PreferenceSheetPage: React.FC<PreferenceSheetPageProps> = ({
       ...generatedLists,
       [activeStrategy]: nextItems,
     });
+    onSyncGeneratedList?.(activeStrategy, nextItems);
     setSavedNotice(false);
   };
 
@@ -851,6 +859,9 @@ export const PreferenceSheetPage: React.FC<PreferenceSheetPageProps> = ({
                     onClick={() => {
                       setActiveStrategy(tab.key);
                       setSavedNotice(false);
+                      if (generatedLists) {
+                        onSyncGeneratedList?.(tab.key, generatedLists[tab.key]);
+                      }
                     }}
                     className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
                       active

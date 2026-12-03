@@ -75,25 +75,29 @@ function locationMatchesRequirements(
 ): { ok: boolean; reason: string } {
   const loc = requirements.locationPreference;
 
-  if (loc === 'Home State') {
+  if (
+    loc === 'Home State' ||
+    requirements.homeStatePreference === 'Prefer Home State'
+  ) {
     if (prog.state !== profile.domicileState) {
       return {
         ok: false,
-        reason: `You selected "Home State" (${profile.domicileState}), while this campus is located in ${prog.city}, ${prog.state}.`,
+        reason: `Your requirement prioritizes Home State (${profile.domicileState}), whereas ${prog.shortName} is located in ${prog.city}, ${prog.state}.`,
       };
     }
   } else if (loc !== 'Anywhere in India') {
     if (prog.region !== loc) {
       return {
         ok: false,
-        reason: `You selected "${loc}" as your preferred region, while this campus is in ${prog.city}, ${prog.state} (${prog.region}).`,
+        reason: `You prefer colleges in ${loc}, whereas ${prog.shortName} is located in ${prog.city}, ${prog.state} (${prog.region}).`,
       };
     }
   }
 
   if (
     requirements.additionalRequirements.includes('Near Home State') &&
-    loc !== 'Home State'
+    loc !== 'Home State' &&
+    requirements.homeStatePreference !== 'Prefer Home State'
   ) {
     const nearbyStates = getNeighboringStates(profile.domicileState);
     if (!nearbyStates.includes(prog.state)) {
@@ -114,7 +118,60 @@ export function evaluateManualProgram(
 ): ManualEvaluationResult {
   const warnings: ManualWarning[] = [];
 
-  // 1. Eligibility verification check (IIT requires JEE Advanced; very far rank check)
+  // 1. Branch preference check
+  const branchOk = branchMatchesRequirements(prog, requirements.preferredBranches);
+  if (!branchOk) {
+    warnings.push({
+      id: 'branch',
+      severity: 'red',
+      title: `Branch Preference Mismatch – ${prog.branchName} is not included in your selected preferred branches.`,
+      explanation: `Your preferred branches are ${requirements.preferredBranches.join(
+        ', '
+      )}, whereas this option is ${prog.branchName}.`,
+    });
+  }
+
+  // 2. Location & Home State preference check
+  const locCheck = locationMatchesRequirements(prog, requirements, profile);
+  if (!locCheck.ok) {
+    warnings.push({
+      id: 'location',
+      severity: 'yellow',
+      title:
+        'Location Preference Alert – This college is outside your preferred location.',
+      explanation: locCheck.reason,
+    });
+  }
+
+  // 3. Budget check
+  const cap = BUDGET_CAP_INR[requirements.budget];
+  if (cap !== null && prog.fees.estimatedTotal > cap) {
+    warnings.push({
+      id: 'budget',
+      severity: 'yellow',
+      title: 'Budget Alert – This college may exceed your selected budget.',
+      explanation: `Estimated ${prog.duration} cost is ₹${(
+        prog.fees.estimatedTotal / 100000
+      ).toFixed(2)} Lakh, which exceeds your "${requirements.budget}" budget.`,
+    });
+  }
+
+  // 4. Preferred College Type check
+  if (
+    requirements.preferredCollegeTypes.length > 0 &&
+    !requirements.preferredCollegeTypes.includes(prog.collegeType)
+  ) {
+    warnings.push({
+      id: 'collegeType',
+      severity: 'yellow',
+      title: `College Type Alert – ${prog.shortName} (${prog.collegeType}) is outside your selected preferred college types.`,
+      explanation: `You selected ${requirements.preferredCollegeTypes.join(
+        ', '
+      )}, while ${prog.shortName} falls under ${prog.collegeType}.`,
+    });
+  }
+
+  // 5. IIT JEE Advanced eligibility check
   if (prog.collegeType === 'IIT' && !profile.jeeAdvancedRank) {
     warnings.push({
       id: 'eligibility-iit',
@@ -123,77 +180,34 @@ export function evaluateManualProgram(
         'Eligibility Alert – IIT admission requires a valid JEE Advanced rank.',
       explanation: `You have not entered a JEE Advanced rank in your student profile. ${prog.shortName} admits through JEE Advanced rather than JEE Main.`,
     });
-  } else if (prog.studentRankUsed > prog.adjustedClosingRank * 1.45) {
-    warnings.push({
-      id: 'eligibility-cutoff',
-      severity: 'red',
-      title:
-        'Eligibility / Cutoff Alert – Your rank is substantially beyond previous-year closing ranks.',
-      explanation: `Your ${prog.rankExamLabel} rank (${prog.studentRankUsed.toLocaleString(
-        'en-IN'
-      )}) is well above the illustrative closing rank (${prog.adjustedClosingRank.toLocaleString(
-        'en-IN'
-      )}) for ${prog.seatPool}. Verify realistic backup options.`,
-    });
   }
 
-  // 2. Branch preference check
-  const branchOk = branchMatchesRequirements(prog, requirements.preferredBranches);
-  if (!branchOk) {
-    warnings.push({
-      id: 'branch',
-      severity: 'red',
-      title:
-        'Branch Preference Mismatch – This branch is outside your preferred branches.',
-      explanation: `You selected ${requirements.preferredBranches.join(
-        ', '
-      )}, whereas this choice is ${prog.branchName}.`,
-    });
-  }
-
-  // 3. Location check
-  const locCheck = locationMatchesRequirements(prog, requirements, profile);
-  if (!locCheck.ok) {
-    warnings.push({
-      id: 'location',
-      severity: 'yellow',
-      title:
-        'Location Warning – This college is outside your stated location preference.',
-      explanation: locCheck.reason,
-    });
-  }
-
-  // 4. Budget check
-  const cap = BUDGET_CAP_INR[requirements.budget];
-  if (cap !== null && prog.fees.estimatedTotal > cap) {
-    warnings.push({
-      id: 'budget',
-      severity: 'yellow',
-      title:
-        'Budget Warning – Estimated total course cost exceeds your selected budget.',
-      explanation: `Estimated ${prog.duration} cost is ₹${(
-        prog.fees.estimatedTotal / 100000
-      ).toFixed(2)} Lakh, which is higher than your "${requirements.budget}" budget.`,
-    });
-  }
-
-  // 5. Preferred College Type check
+  // 6. Placement priority check
   if (
-    requirements.preferredCollegeTypes.length > 0 &&
-    !requirements.preferredCollegeTypes.includes(prog.collegeType)
+    requirements.placementPriority === 'High Package Focus' &&
+    prog.branchAvgPackageLpa < 12
   ) {
     warnings.push({
-      id: 'collegeType',
+      id: 'placement-pkg',
       severity: 'yellow',
       title:
-        'College Type Review – Outside your selected preferred institute types.',
-      explanation: `You selected ${requirements.preferredCollegeTypes.join(
-        ', '
-      )}, while ${prog.shortName} falls under ${prog.collegeType}.`,
+        'Placement Priority Note – Average package is below ₹12 LPA for this branch.',
+      explanation: `You selected High Package Focus; illustrative branch average package for ${prog.shortName} (${prog.branchShort}) is ₹${prog.branchAvgPackageLpa} LPA.`,
+    });
+  } else if (
+    requirements.placementPriority === 'High Placement % Focus' &&
+    prog.branchPlacementPct < 80
+  ) {
+    warnings.push({
+      id: 'placement-pct',
+      severity: 'yellow',
+      title:
+        'Placement Priority Note – Historical placement rate is below 80% for this branch.',
+      explanation: `You selected High Placement % Focus; illustrative placement rate is ${prog.branchPlacementPct}%.`,
     });
   }
 
-  // 6. Government colleges only check
+  // 7. Government colleges only check
   if (
     requirements.additionalRequirements.includes('Government Colleges Only') &&
     prog.collegeType === 'GFTI' &&
@@ -202,14 +216,13 @@ export function evaluateManualProgram(
     warnings.push({
       id: 'govtOnly',
       severity: 'yellow',
-      title:
-        'Institute Funding Review – Self-financed GFTI fee structure.',
+      title: 'Institute Funding Review – Self-financed GFTI fee structure.',
       explanation:
         'You selected "Government Colleges Only"; BIT Mesra is a GFTI with self-financed tuition fees higher than fully centrally funded institutes.',
     });
   }
 
-  // 7. Hostel required check
+  // 8. Hostel required check
   if (
     requirements.additionalRequirements.includes('Hostel Required') &&
     !prog.hostelAvailable
@@ -223,12 +236,34 @@ export function evaluateManualProgram(
     });
   }
 
+  // 9. 4-Year Course Only check
+  if (
+    requirements.additionalRequirements.includes('4-Year Course Only') &&
+    prog.duration !== '4 Years'
+  ) {
+    warnings.push({
+      id: 'duration',
+      severity: 'yellow',
+      title: `Course Duration Alert – This is a ${prog.duration} programme.`,
+      explanation: `You selected "4-Year Course Only", whereas ${prog.branchName} at ${prog.shortName} is a ${prog.duration} (${prog.degree}) programme.`,
+    });
+  }
+
   if (warnings.length === 0) {
+    const rankNote =
+      prog.probability === 'Low'
+        ? ` Note: Historical closing rank (${prog.adjustedClosingRank.toLocaleString(
+            'en-IN'
+          )}) is competitive for your current rank, so also keep High/Medium probability backups.`
+        : '';
     return {
       status: 'good',
-      headline:
-        'Good Match – This college and branch align with your saved requirements.',
-      explanation: `Matches your branch preferences, ${requirements.locationPreference} location filter, institute type, and ${requirements.budget} budget.`,
+      headline: 'Good Match – This college aligns with your requirements.',
+      explanation: `Aligns with your preferred branch (${prog.branchShort}), ${
+        requirements.homeStatePreference === 'Prefer Home State'
+          ? `Home State (${profile.domicileState})`
+          : requirements.locationPreference
+      } location, ${prog.collegeType} preference, and ${requirements.budget} budget.${rankNote}`,
       warnings: [],
     };
   }

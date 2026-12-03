@@ -9,6 +9,7 @@ import {
   MapPin,
   PhoneCall,
   Plus,
+  Search,
   ShieldCheck,
   Trash2,
   TrendingUp,
@@ -23,6 +24,7 @@ interface CompareCollegesPageProps {
   profile: StudentProfile;
   onAddProgram: (program: PredictedProgram) => void;
   onRemoveProgram: (id: string) => void;
+  onClearAll: () => void;
   onBackToPredictor: () => void;
   onBookCounselling: () => void;
 }
@@ -47,10 +49,12 @@ export const CompareCollegesPage: React.FC<CompareCollegesPageProps> = ({
   profile,
   onAddProgram,
   onRemoveProgram,
+  onClearAll,
   onBackToPredictor,
   onBookCounselling,
 }) => {
   const [addDropdownId, setAddDropdownId] = useState('');
+  const [compareSearch, setCompareSearch] = useState('');
   const [highlightDiffsOnly, setHighlightDiffsOnly] = useState(false);
 
   const availableToAdd = useMemo(
@@ -61,11 +65,24 @@ export const CompareCollegesPage: React.FC<CompareCollegesPageProps> = ({
     [allPrograms, selectedPrograms]
   );
 
+  const searchMatches = useMemo(() => {
+    const q = compareSearch.trim().toLowerCase();
+    if (!q) return [];
+    return availableToAdd
+      .filter((p) =>
+        `${p.collegeName} ${p.shortName} ${p.branchName} ${p.branchShort} ${p.city} ${p.state} ${p.collegeType}`
+          .toLowerCase()
+          .includes(q)
+      )
+      .slice(0, 6);
+  }, [availableToAdd, compareSearch]);
+
   const handleQuickAdd = (id: string) => {
     const found = allPrograms.find((p) => p.id === id);
     if (found) {
       onAddProgram(found);
       setAddDropdownId('');
+      setCompareSearch('');
     }
   };
 
@@ -612,49 +629,131 @@ export const CompareCollegesPage: React.FC<CompareCollegesPageProps> = ({
   if (selectedPrograms.length < 2) {
     return (
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-5">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-            Compare Selected Colleges Side by Side
-          </h1>
-          <p className="text-base text-[#334155] max-w-xl mx-auto">
-            {selectedPrograms.length === 1
-              ? `You have 1 option selected (${selectedPrograms[0].shortName} · ${selectedPrograms[0].branchShort}). Add at least 1 more college & branch below or from the College Predictor.`
-              : 'Select 2 to 5 college and branch combinations to compare placements, fees, round-wise cutoffs, curriculum, and campus facilities side by side.'}
-          </p>
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-6">
+          <div className="text-center space-y-3">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+              Compare Selected Colleges Side by Side
+            </h1>
+            <p className="text-base text-[#334155] max-w-2xl mx-auto">
+              {selectedPrograms.length === 1
+                ? `You have 1 option selected (${selectedPrograms[0].shortName} · ${selectedPrograms[0].branchShort}). Search and select at least 1 more college & branch below to start comparing.`
+                : 'Search and select 2 to 5 college and branch combinations below to compare placements, fees, round-wise cutoffs, curriculum, and campus facilities side by side.'}
+            </p>
+          </div>
 
-          {availableToAdd.length > 0 && (
-            <div className="max-w-lg mx-auto pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              <select
-                value={addDropdownId}
-                onChange={(e) => setAddDropdownId(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 text-[15px] text-[#0F172A] bg-white border border-slate-300 rounded-lg"
-              >
-                <option value="">Quick-add a college &amp; branch...</option>
-                {availableToAdd.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.shortName} — {p.branchShort} ({p.probability})
-                  </option>
-                ))}
-              </select>
+          {selectedPrograms.length === 1 && (
+            <div className="max-w-2xl mx-auto bg-blue-50/70 border border-blue-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-blue-900">
+                  Selected for Comparison (1 / 5)
+                </p>
+                <p className="text-[15px] font-bold text-[#0F172A]">
+                  {selectedPrograms[0].shortName} — {selectedPrograms[0].branchName}
+                </p>
+              </div>
               <button
                 type="button"
-                disabled={!addDropdownId}
-                onClick={() => addDropdownId && handleQuickAdd(addDropdownId)}
-                className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-sm font-bold rounded-lg cursor-pointer shrink-0"
+                onClick={() => onRemoveProgram(selectedPrograms[0].id)}
+                className="text-xs font-bold text-red-700 hover:underline cursor-pointer"
               >
-                Add Option
+                Remove
               </button>
             </div>
           )}
 
-          <div className="pt-2">
+          {availableToAdd.length > 0 && (
+            <div className="max-w-2xl mx-auto space-y-4">
+              {/* Search Bar */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="compare-empty-search"
+                  className="block text-sm font-bold text-[#0F172A]"
+                >
+                  Search Colleges &amp; Branches to Compare
+                </label>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#334155] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="compare-empty-search"
+                    type="text"
+                    value={compareSearch}
+                    onChange={(e) => setCompareSearch(e.target.value)}
+                    placeholder="Type college name, branch, or city (e.g. NIT Surathkal CSE, IIIT Allahabad IT)..."
+                    className="w-full pl-10 pr-4 py-2.5 text-[15px] text-[#0F172A] placeholder:text-[#334155]/75 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+              </div>
+
+              {compareSearch.trim() !== '' && (
+                <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+                  {searchMatches.length === 0 ? (
+                    <p className="p-4 text-sm font-medium text-[#334155]">
+                      No remaining college + branch matches &ldquo;{compareSearch}&rdquo;.
+                    </p>
+                  ) : (
+                    searchMatches.map((p) => (
+                      <div
+                        key={p.id}
+                        className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50"
+                      >
+                        <div>
+                          <p className="text-[15px] font-bold text-[#0F172A]">
+                            {p.shortName} — {p.branchName}
+                          </p>
+                          <p className="text-sm text-[#334155] tabular-nums">
+                            {p.city}, {p.state} · Avg ₹{p.branchAvgPackageLpa} LPA ·
+                            Fee ₹{(p.fees.estimatedTotal / 100000).toFixed(2)}L ·{' '}
+                            {p.probability} Probability
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleQuickAdd(p.id)}
+                          className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold rounded-lg inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Select to Compare</span>
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* Quick Dropdown */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <select
+                  value={addDropdownId}
+                  onChange={(e) => setAddDropdownId(e.target.value)}
+                  className="flex-1 px-3.5 py-2.5 text-[15px] text-[#0F172A] bg-white border border-slate-300 rounded-lg"
+                >
+                  <option value="">Or select directly from eligible colleges...</option>
+                  {availableToAdd.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.shortName} — {p.branchShort} ({p.probability})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!addDropdownId}
+                  onClick={() => addDropdownId && handleQuickAdd(addDropdownId)}
+                  className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-sm font-bold rounded-lg cursor-pointer shrink-0"
+                >
+                  Add Option
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="pt-2 text-center">
             <button
               type="button"
               onClick={onBackToPredictor}
               className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-lg inline-flex items-center gap-2 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Browse Colleges in Predictor</span>
+              <span>Back to College Predictor</span>
             </button>
           </div>
         </div>
@@ -664,51 +763,112 @@ export const CompareCollegesPage: React.FC<CompareCollegesPageProps> = ({
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-7 pb-24 space-y-6">
-      {/* Header & Add Controls */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <button
-            type="button"
-            onClick={onBackToPredictor}
-            className="text-sm font-bold text-blue-700 hover:underline inline-flex items-center gap-1.5 mb-1 cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to College Predictor</span>
-          </button>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-            Compare Selected Colleges ({selectedPrograms.length} / 5)
-          </h1>
-          <p className="text-[15px] text-[#334155]">
-            Top-performing values across your selected colleges are highlighted in green.
-            Profile applied: <strong className="text-[#0F172A]">{profile.category}</strong>{' '}
-            · <strong className="text-[#0F172A]">{profile.gender}</strong> ·{' '}
-            <strong className="text-[#0F172A]">{profile.domicileState}</strong>.
-          </p>
+      {/* Header & Independent Search/Add Controls */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={onBackToPredictor}
+              className="text-sm font-bold text-blue-700 hover:underline inline-flex items-center gap-1.5 mb-1 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to College Predictor</span>
+            </button>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+              Compare Selected Colleges ({selectedPrograms.length} / 5)
+            </h1>
+            <p className="text-[15px] text-[#334155]">
+              Top-performing values across your selected colleges are highlighted in green.
+              Profile applied: <strong className="text-[#0F172A]">{profile.category}</strong>{' '}
+              · <strong className="text-[#0F172A]">{profile.gender}</strong> ·{' '}
+              <strong className="text-[#0F172A]">{profile.domicileState}</strong>.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="px-4 py-2.5 text-sm font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+            >
+              Clear Comparison
+            </button>
+          </div>
         </div>
 
         {selectedPrograms.length < 5 && (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
-            <select
-              value={addDropdownId}
-              onChange={(e) => setAddDropdownId(e.target.value)}
-              className="px-3.5 py-2.5 text-[15px] text-[#0F172A] bg-slate-50 border border-slate-300 rounded-lg sm:w-[290px]"
-            >
-              <option value="">+ Add another option (max 5)...</option>
-              {availableToAdd.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.shortName} · {p.branchShort}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              disabled={!addDropdownId}
-              onClick={() => addDropdownId && handleQuickAdd(addDropdownId)}
-              className="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-sm font-bold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add</span>
-            </button>
+          <div className="pt-4 border-t border-slate-200 space-y-3">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#334155] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={compareSearch}
+                  onChange={(e) => setCompareSearch(e.target.value)}
+                  placeholder="Search college or branch to add (max 5)..."
+                  className="w-full pl-10 pr-4 py-2.5 text-[15px] text-[#0F172A] placeholder:text-[#334155]/75 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <select
+                  value={addDropdownId}
+                  onChange={(e) => setAddDropdownId(e.target.value)}
+                  className="flex-1 px-3.5 py-2.5 text-[15px] text-[#0F172A] bg-slate-50 border border-slate-300 rounded-lg"
+                >
+                  <option value="">+ Add another option via dropdown (max 5)...</option>
+                  {availableToAdd.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.shortName} · {p.branchShort}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!addDropdownId}
+                  onClick={() => addDropdownId && handleQuickAdd(addDropdownId)}
+                  className="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white text-sm font-bold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            {compareSearch.trim() !== '' && (
+              <div className="bg-slate-50 border border-slate-200 rounded-xl divide-y divide-slate-200">
+                {searchMatches.length === 0 ? (
+                  <p className="p-3.5 text-sm font-medium text-[#334155]">
+                    No remaining college + branch matches &ldquo;{compareSearch}&rdquo;.
+                  </p>
+                ) : (
+                  searchMatches.map((p) => (
+                    <div
+                      key={p.id}
+                      className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-white"
+                    >
+                      <div className="text-sm">
+                        <span className="font-bold text-[#0F172A]">
+                          {p.shortName} — {p.branchName}
+                        </span>{' '}
+                        <span className="text-[#334155] tabular-nums">
+                          · {p.city} · Avg ₹{p.branchAvgPackageLpa} LPA · {p.probability}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAdd(p.id)}
+                        className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold rounded-lg inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add to Compare</span>
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

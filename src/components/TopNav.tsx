@@ -7,7 +7,6 @@ interface TopNavProps {
   activeSection: AppSection;
   onNavigate: (section: AppSection) => void;
   manualCount: number;
-  compareCount: number;
   profile: StudentProfile;
   onOpenProfile: () => void;
   onGoHome: () => void;
@@ -17,7 +16,6 @@ export const TopNav: React.FC<TopNavProps> = ({
   activeSection,
   onNavigate,
   manualCount,
-  compareCount,
   profile,
   onOpenProfile,
   onGoHome,
@@ -34,10 +32,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           ? `Manual Preference Builder (${manualCount})`
           : 'Manual Preference Builder',
     },
-    {
-      id: 'compare',
-      label: compareCount > 0 ? `Compare Colleges (${compareCount})` : 'Compare Colleges',
-    },
+    { id: 'compare', label: 'Compare Colleges' },
     { id: 'counselling', label: 'One-to-One Counselling' },
   ];
 

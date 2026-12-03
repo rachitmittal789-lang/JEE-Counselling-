@@ -6,38 +6,46 @@ import {
   CounsellingBookingModal,
   CounsellingSection,
 } from './components/CounsellingSection';
-import { FloatingCompareBar } from './components/FloatingCompareBar';
 import { LandingPage } from './components/LandingPage';
 import { ManualPreferenceBuilderPage } from './components/ManualPreferenceBuilderPage';
-import { PredictorDashboard } from './components/PredictorDashboard';
+import {
+  ManualAddFeedback,
+  PredictorDashboard,
+} from './components/PredictorDashboard';
 import { PreferenceSheetPage } from './components/PreferenceSheetPage';
 import { ProfileModal } from './components/ProfileModal';
 import { RoundWiseCutoffModal } from './components/RoundWiseCutoffModal';
 import { TopNav } from './components/TopNav';
 import {
   AppSection,
+  ManualPreferenceChoice,
   ManualRequirements,
   PredictedProgram,
+  PreferenceListItem,
+  PreferenceStrategyKey,
   StudentProfile,
 } from './types/college';
+import { evaluateManualProgram } from './utils/manualPreferenceEvaluator';
 import { predictPrograms } from './utils/predictionEngine';
 
 export default function App() {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [showLanding, setShowLanding] = useState<boolean>(true);
   const [activeSection, setActiveSection] = useState<AppSection>('predictor');
-  const [compareIds, setCompareIds] = useState<string[]>([]);
 
-  // Independent Manual Preference Builder state
+  // Collection B: Independent Compare Colleges selections (managed exclusively inside Compare Colleges)
+  const [compareSelections, setCompareSelections] = useState<string[]>([]);
+
+  // Collection A: Independent Manual Preference Builder state & manualPreferenceChoices
   const [manualRequirements, setManualRequirements] =
     useState<ManualRequirements | null>(null);
-  const [manualIds, setManualIds] = useState<string[]>([]);
+  const [manualChoiceEntries, setManualChoiceEntries] = useState<
+    { programId: string; addedAt: string }[]
+  >([]);
   const [pendingManualAdd, setPendingManualAdd] =
     useState<PredictedProgram | null>(null);
-  const [manualFeedback, setManualFeedback] = useState<{
-    message: string;
-    isDuplicate?: boolean;
-  } | null>(null);
+  const [manualFeedback, setManualFeedback] =
+    useState<ManualAddFeedback | null>(null);
   const [builderSavedNotice, setBuilderSavedNotice] = useState<string | null>(
     null
   );
@@ -55,6 +63,10 @@ export default function App() {
     topic?: string;
     manualListCount?: number;
   } | null>(null);
+  const [syncedGeneratedList, setSyncedGeneratedList] = useState<{
+    strategy: PreferenceStrategyKey;
+    items: PreferenceListItem[];
+  } | null>(null);
 
   const predictedPrograms = useMemo(() => {
     if (!profile) return [];
@@ -62,16 +74,43 @@ export default function App() {
   }, [profile]);
 
   const selectedComparePrograms = useMemo(() => {
-    return compareIds
+    return compareSelections
       .map((id) => predictedPrograms.find((p) => p.id === id))
       .filter((p): p is PredictedProgram => Boolean(p));
-  }, [compareIds, predictedPrograms]);
+  }, [compareSelections, predictedPrograms]);
 
-  const manualPrograms = useMemo(() => {
-    return manualIds
-      .map((id) => predictedPrograms.find((p) => p.id === id))
-      .filter((p): p is PredictedProgram => Boolean(p));
-  }, [manualIds, predictedPrograms]);
+  const manualPreferenceChoices = useMemo<ManualPreferenceChoice[]>(() => {
+    if (!profile) return [];
+    return manualChoiceEntries
+      .map((entry) => {
+        const prog = predictedPrograms.find((p) => p.id === entry.programId);
+        if (!prog) return null;
+        const evaluation = manualRequirements
+          ? evaluateManualProgram(prog, manualRequirements, profile)
+          : {
+              status: 'good' as const,
+              headline: 'Added to Manual Preference List',
+              explanation: 'Set your requirements to evaluate this option.',
+              warnings: [],
+            };
+        return {
+          program: prog,
+          evaluation,
+          addedAt: entry.addedAt,
+        };
+      })
+      .filter((item): item is ManualPreferenceChoice => Boolean(item));
+  }, [manualChoiceEntries, predictedPrograms, manualRequirements, profile]);
+
+  const manualIds = useMemo(
+    () => manualPreferenceChoices.map((c) => c.program.id),
+    [manualPreferenceChoices]
+  );
+
+  const manualPrograms = useMemo(
+    () => manualPreferenceChoices.map((c) => c.program),
+    [manualPreferenceChoices]
+  );
 
   const handleSubmitLanding = (newProfile: StudentProfile) => {
     setProfile(newProfile);
@@ -85,31 +124,35 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleToggleCompare = (program: PredictedProgram) => {
-    setCompareIds((prev) => {
-      if (prev.includes(program.id)) {
-        return prev.filter((id) => id !== program.id);
-      }
-      if (prev.length >= 5) {
-        return prev;
-      }
-      return [...prev, program.id];
-    });
-  };
-
-  const handleAddCompare = (program: PredictedProgram) => {
-    setCompareIds((prev) => {
+  // Dedicated handlers for compareSelections (Compare Colleges ONLY)
+  const handleAddCompareSelection = (program: PredictedProgram) => {
+    setCompareSelections((prev) => {
       if (prev.includes(program.id) || prev.length >= 5) return prev;
       return [...prev, program.id];
     });
   };
 
-  const handleRemoveCompare = (id: string) => {
-    setCompareIds((prev) => prev.filter((item) => item !== id));
+  const handleToggleCompareSelection = (program: PredictedProgram) => {
+    setCompareSelections((prev) => {
+      if (prev.includes(program.id)) {
+        return prev.filter((id) => id !== program.id);
+      }
+      if (prev.length >= 5) return prev;
+      return [...prev, program.id];
+    });
   };
 
+  const handleRemoveCompareSelection = (id: string) => {
+    setCompareSelections((prev) => prev.filter((item) => item !== id));
+  };
+
+  const handleClearCompareSelections = () => {
+    setCompareSelections([]);
+  };
+
+  // Dedicated handlers for manualPreferenceChoices (College Predictor + Manual Preference Builder ONLY)
   const handleAddToManualPreference = (program: PredictedProgram) => {
-    if (!manualRequirements) {
+    if (!manualRequirements || !profile) {
       setPendingManualAdd(program);
       setBuilderSavedNotice(null);
       setActiveSection('manual');
@@ -117,41 +160,77 @@ export default function App() {
       return;
     }
 
-    if (manualIds.includes(program.id)) {
+    const evaluation = evaluateManualProgram(program, manualRequirements, profile);
+
+    if (manualChoiceEntries.some((e) => e.programId === program.id)) {
       setManualFeedback({
-        message: `${program.shortName} — ${program.branchName} is already in your Manual Preference List.`,
+        program,
+        message: 'Already in your Manual Preference List.',
+        evaluation,
         isDuplicate: true,
       });
       return;
     }
 
-    setManualIds((prev) => [...prev, program.id]);
+    setManualChoiceEntries((prev) => [
+      ...prev,
+      { programId: program.id, addedAt: new Date().toISOString() },
+    ]);
     setManualFeedback({
-      message: `Added ${program.shortName} — ${program.branchName} to your Manual Preference List.`,
+      program,
+      message: 'Added to your Manual Preference List.',
+      evaluation,
       isDuplicate: false,
     });
   };
 
   const handleSaveManualRequirements = (req: ManualRequirements) => {
     setManualRequirements(req);
-    if (pendingManualAdd) {
+    if (pendingManualAdd && profile) {
       const target = pendingManualAdd;
       setPendingManualAdd(null);
-      if (!manualIds.includes(target.id)) {
-        setManualIds((prev) => [...prev, target.id]);
+      const evaluation = evaluateManualProgram(target, req, profile);
+      if (!manualChoiceEntries.some((e) => e.programId === target.id)) {
+        setManualChoiceEntries((prev) => [
+          ...prev,
+          { programId: target.id, addedAt: new Date().toISOString() },
+        ]);
       }
       setBuilderSavedNotice(
-        `Requirements saved & added ${target.shortName} — ${target.branchName} to your Manual Preference List.`
+        `Requirements saved & added ${target.shortName} — ${target.branchName} to your Manual Preference List. (${evaluation.headline})`
       );
       setManualFeedback({
-        message: `Requirements saved & added ${target.shortName} — ${target.branchName} to your Manual Preference List.`,
+        program: target,
+        message: 'Added to your Manual Preference List.',
+        evaluation,
         isDuplicate: false,
       });
     } else {
       setBuilderSavedNotice(
-        'Requirements updated! All entries in your list have been re-evaluated live.'
+        'Requirements saved! Every college you add from the College Predictor will now be evaluated live against these preferences.'
       );
     }
+  };
+
+  const handleRemoveManualChoice = (id: string) => {
+    setManualChoiceEntries((prev) => prev.filter((item) => item.programId !== id));
+  };
+
+  const handleReorderManualChoices = (nextPrograms: PredictedProgram[]) => {
+    setManualChoiceEntries((prev) => {
+      const byId = new Map(prev.map((e) => [e.programId, e]));
+      return nextPrograms.map(
+        (p) =>
+          byId.get(p.id) ?? {
+            programId: p.id,
+            addedAt: new Date().toISOString(),
+          }
+      );
+    });
+  };
+
+  const handleClearManualChoices = () => {
+    setManualChoiceEntries([]);
   };
 
   const openStandardBooking = () => {
@@ -173,8 +252,7 @@ export default function App() {
       <TopNav
         activeSection={activeSection}
         onNavigate={handleNavigate}
-        manualCount={manualPrograms.length}
-        compareCount={selectedComparePrograms.length}
+        manualCount={manualPreferenceChoices.length}
         profile={profile}
         onOpenProfile={() => setShowProfileModal(true)}
         onGoHome={() => setShowLanding(true)}
@@ -185,8 +263,6 @@ export default function App() {
           <PredictorDashboard
             profile={profile}
             programs={predictedPrograms}
-            compareIds={compareIds}
-            onToggleCompare={handleToggleCompare}
             manualIds={manualIds}
             manualFeedback={manualFeedback}
             onDismissFeedback={() => setManualFeedback(null)}
@@ -207,9 +283,12 @@ export default function App() {
             profile={profile}
             onUpdateProfile={(updated) => setProfile(updated)}
             allPrograms={predictedPrograms}
-            compareIds={compareIds}
-            onToggleCompare={handleToggleCompare}
+            compareIds={compareSelections}
+            onToggleCompare={handleToggleCompareSelection}
             onBookCounselling={openStandardBooking}
+            onSyncGeneratedList={(strategy, items) =>
+              setSyncedGeneratedList({ strategy, items })
+            }
           />
         )}
 
@@ -217,25 +296,21 @@ export default function App() {
           <ManualPreferenceBuilderPage
             profile={profile}
             requirements={manualRequirements}
-            manualPrograms={manualPrograms}
+            manualChoices={manualPreferenceChoices}
             allPrograms={predictedPrograms}
             pendingProgram={pendingManualAdd}
             justSavedMessage={builderSavedNotice}
             onDismissSavedMessage={() => setBuilderSavedNotice(null)}
             onSaveRequirements={handleSaveManualRequirements}
             onAddProgram={handleAddToManualPreference}
-            onRemoveProgram={(id) =>
-              setManualIds((prev) => prev.filter((item) => item !== id))
-            }
-            onReorderPrograms={(nextPrograms) =>
-              setManualIds(nextPrograms.map((p) => p.id))
-            }
-            onClearList={() => setManualIds([])}
+            onRemoveProgram={handleRemoveManualChoice}
+            onReorderPrograms={handleReorderManualChoices}
+            onClearList={handleClearManualChoices}
             onGoToPredictor={() => handleNavigate('predictor')}
             onSubmitForExpertReview={() => {
               setBookingContext({
                 topic: 'Manual Preference List Review',
-                manualListCount: manualPrograms.length,
+                manualListCount: manualPreferenceChoices.length,
               });
               setShowBookingModal(true);
             }}
@@ -247,15 +322,22 @@ export default function App() {
             selectedPrograms={selectedComparePrograms}
             allPrograms={predictedPrograms}
             profile={profile}
-            onAddProgram={handleAddCompare}
-            onRemoveProgram={handleRemoveCompare}
+            onAddProgram={handleAddCompareSelection}
+            onRemoveProgram={handleRemoveCompareSelection}
+            onClearAll={handleClearCompareSelections}
             onBackToPredictor={() => handleNavigate('predictor')}
             onBookCounselling={openStandardBooking}
           />
         )}
 
         {activeSection === 'counselling' && (
-          <CounsellingSection onOpenBookingModal={openStandardBooking} />
+          <CounsellingSection
+            profile={profile}
+            generatedList={syncedGeneratedList}
+            manualPrograms={manualPrograms}
+            allPrograms={predictedPrograms}
+            onOpenBookingModal={openStandardBooking}
+          />
         )}
       </main>
 
@@ -273,16 +355,6 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Floating Compare Bar (visible across Predictor & Preference Sheet) */}
-      {activeSection !== 'compare' && (
-        <FloatingCompareBar
-          selectedPrograms={selectedComparePrograms}
-          onRemove={handleRemoveCompare}
-          onClearAll={() => setCompareIds([])}
-          onCompareNow={() => handleNavigate('compare')}
-        />
-      )}
-
       {/* College Detail Modal */}
       {detailProgramState && (
         <CollegeDetailModal
@@ -292,8 +364,8 @@ export default function App() {
           }
           profile={profile}
           initialTab={detailProgramState.tab}
-          isCompared={compareIds.includes(detailProgramState.program.id)}
-          onToggleCompare={handleToggleCompare}
+          isInManualList={manualIds.includes(detailProgramState.program.id)}
+          onAddToManualPreference={handleAddToManualPreference}
           onBookCounselling={() => {
             setDetailProgramState(null);
             openStandardBooking();
@@ -338,3 +410,4 @@ export default function App() {
     </div>
   );
 }
+

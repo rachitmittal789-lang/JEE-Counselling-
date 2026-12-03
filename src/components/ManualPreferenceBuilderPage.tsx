@@ -22,17 +22,17 @@ import {
 import {
   BudgetBand,
   CollegeType,
+  ManualHomeStatePref,
   ManualLocationPref,
+  ManualPlacementPriority,
+  ManualPreferenceChoice,
   ManualPriority,
   ManualRequirements,
   PredictedProgram,
   ProbabilityLevel,
   StudentProfile,
 } from '../types/college';
-import {
-  evaluateManualOrder,
-  evaluateManualProgram,
-} from '../utils/manualPreferenceEvaluator';
+import { evaluateManualOrder } from '../utils/manualPreferenceEvaluator';
 
 const BRANCH_OPTIONS = [
   'Computer Science',
@@ -48,12 +48,12 @@ const BRANCH_OPTIONS = [
 ];
 
 const LOCATION_OPTIONS: ManualLocationPref[] = [
-  'Home State',
+  'Anywhere in India',
   'North India',
   'South India',
   'East India',
   'West India',
-  'Anywhere in India',
+  'Home State',
 ];
 
 const COLLEGE_TYPE_OPTIONS: CollegeType[] = [
@@ -72,10 +72,16 @@ const BUDGET_OPTIONS: BudgetBand[] = [
   'No Budget Restriction',
 ];
 
+const PLACEMENT_PRIORITY_OPTIONS: ManualPlacementPriority[] = [
+  'High Package Focus',
+  'High Placement % Focus',
+  'Balanced Placements & Academics',
+];
+
 const ADDITIONAL_PREF_OPTIONS = [
   'Government Colleges Only',
   'Hostel Required',
-  'Placement Priority',
+  '4-Year Course Only',
   'Near Home State',
   'Good Campus Life',
 ];
@@ -83,7 +89,7 @@ const ADDITIONAL_PREF_OPTIONS = [
 interface ManualPreferenceBuilderPageProps {
   profile: StudentProfile;
   requirements: ManualRequirements | null;
-  manualPrograms: PredictedProgram[];
+  manualChoices: ManualPreferenceChoice[];
   allPrograms: PredictedProgram[];
   pendingProgram: PredictedProgram | null;
   justSavedMessage: string | null;
@@ -102,7 +108,7 @@ export const ManualPreferenceBuilderPage: React.FC<
 > = ({
   profile,
   requirements,
-  manualPrograms,
+  manualChoices,
   allPrograms,
   pendingProgram,
   justSavedMessage,
@@ -133,17 +139,22 @@ export const ManualPreferenceBuilderPage: React.FC<
   const [locationPreference, setLocationPreference] = useState<ManualLocationPref>(
     requirements?.locationPreference ?? 'Anywhere in India'
   );
+  const [homeStatePreference, setHomeStatePreference] =
+    useState<ManualHomeStatePref>(
+      requirements?.homeStatePreference ?? 'Any State'
+    );
   const [preferredCollegeTypes, setPreferredCollegeTypes] = useState<CollegeType[]>(
     requirements?.preferredCollegeTypes ?? ['IIT', 'NIT', 'IIIT', 'GFTI']
   );
   const [budget, setBudget] = useState<BudgetBand>(
     requirements?.budget ?? '₹10–15 Lakh'
   );
+  const [placementPriority, setPlacementPriority] =
+    useState<ManualPlacementPriority>(
+      requirements?.placementPriority ?? 'Balanced Placements & Academics'
+    );
   const [additionalRequirements, setAdditionalRequirements] = useState<string[]>(
-    requirements?.additionalRequirements ?? [
-      'Hostel Required',
-      'Placement Priority',
-    ]
+    requirements?.additionalRequirements ?? ['Hostel Required']
   );
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -154,6 +165,11 @@ export const ManualPreferenceBuilderPage: React.FC<
   const [manualSearch, setManualSearch] = useState('');
   const [selectedAddId, setSelectedAddId] = useState('');
   const [localAddNotice, setLocalAddNotice] = useState<string | null>(null);
+
+  const manualPrograms = useMemo(
+    () => manualChoices.map((c) => c.program),
+    [manualChoices]
+  );
 
   const toggleItem = <T,>(
     list: T[],
@@ -168,8 +184,12 @@ export const ManualPreferenceBuilderPage: React.FC<
       setPriority(requirements.priority);
       setPreferredBranches(requirements.preferredBranches);
       setLocationPreference(requirements.locationPreference);
+      setHomeStatePreference(requirements.homeStatePreference ?? 'Any State');
       setPreferredCollegeTypes(requirements.preferredCollegeTypes);
       setBudget(requirements.budget);
+      setPlacementPriority(
+        requirements.placementPriority ?? 'Balanced Placements & Academics'
+      );
       setAdditionalRequirements(requirements.additionalRequirements);
     }
     setFormError(null);
@@ -192,20 +212,14 @@ export const ManualPreferenceBuilderPage: React.FC<
       priority,
       preferredBranches,
       locationPreference,
+      homeStatePreference,
       preferredCollegeTypes,
       budget,
+      placementPriority,
       additionalRequirements,
     });
     setIsEditingRequirements(false);
   };
-
-  const evaluations = useMemo(() => {
-    if (!requirements) return [];
-    return manualPrograms.map((prog) => ({
-      program: prog,
-      evalResult: evaluateManualProgram(prog, requirements, profile),
-    }));
-  }, [manualPrograms, requirements, profile]);
 
   const orderAlert = useMemo(() => {
     if (!requirements) return null;
@@ -213,10 +227,11 @@ export const ManualPreferenceBuilderPage: React.FC<
   }, [manualPrograms, requirements, profile]);
 
   const summary = useMemo(() => {
-    const totalChoices = manualPrograms.length;
-    const uniqueColleges = new Set(manualPrograms.map((p) => p.collegeName)).size;
-    const goodMatches = evaluations.filter(
-      (e) => e.evalResult.status === 'good'
+    const totalChoices = manualChoices.length;
+    const uniqueColleges = new Set(manualChoices.map((c) => c.program.collegeName))
+      .size;
+    const goodMatches = manualChoices.filter(
+      (c) => c.evaluation.status === 'good'
     ).length;
     const reviewItems = totalChoices - goodMatches;
 
@@ -255,7 +270,7 @@ export const ManualPreferenceBuilderPage: React.FC<
       alignmentTone,
       alignmentKind,
     };
-  }, [manualPrograms, evaluations, orderAlert, requirements]);
+  }, [manualChoices, orderAlert, requirements]);
 
   const availableToAdd = useMemo(
     () =>
@@ -493,7 +508,7 @@ export const ManualPreferenceBuilderPage: React.FC<
 
         {/* Compact Summary When Saved */}
         {requirements && !showRequirementsForm ? (
-          <div className="p-6 sm:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 text-[15px]">
+          <div className="p-6 sm:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 text-[15px]">
             <div>
               <p className="text-xs font-bold text-[#334155] mb-1">
                 College vs Branch Priority
@@ -502,12 +517,16 @@ export const ManualPreferenceBuilderPage: React.FC<
             </div>
             <div>
               <p className="text-xs font-bold text-[#334155] mb-1">
-                Location Preference
+                Location &amp; Home State
               </p>
               <p className="font-bold text-[#0F172A]">
                 {requirements.locationPreference === 'Home State'
                   ? `Home State (${profile.domicileState})`
                   : requirements.locationPreference}
+                {requirements.homeStatePreference === 'Prefer Home State' &&
+                requirements.locationPreference !== 'Home State'
+                  ? ` · Prefer ${profile.domicileState}`
+                  : ''}
               </p>
             </div>
             <div>
@@ -515,6 +534,14 @@ export const ManualPreferenceBuilderPage: React.FC<
               <p className="font-bold text-[#0F172A]">{requirements.budget}</p>
             </div>
             <div>
+              <p className="text-xs font-bold text-[#334155] mb-1">
+                Placement Priority
+              </p>
+              <p className="font-bold text-[#0F172A]">
+                {requirements.placementPriority ?? 'Balanced Placements & Academics'}
+              </p>
+            </div>
+            <div className="md:col-span-2">
               <p className="text-xs font-bold text-[#334155] mb-1">
                 Preferred Branches
               </p>
@@ -532,7 +559,7 @@ export const ManualPreferenceBuilderPage: React.FC<
             </div>
             <div>
               <p className="text-xs font-bold text-[#334155] mb-1">
-                Additional Preferences
+                Other Requirements
               </p>
               <p className="font-semibold text-[#0F172A]">
                 {requirements.additionalRequirements.length > 0
@@ -648,7 +675,7 @@ export const ManualPreferenceBuilderPage: React.FC<
               </div>
             </div>
 
-            {/* Location Preference & Budget */}
+            {/* Location, Home State, Budget & Placement Priority */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-slate-200">
               <div className="space-y-2">
                 <label
@@ -668,7 +695,7 @@ export const ManualPreferenceBuilderPage: React.FC<
                   {LOCATION_OPTIONS.map((loc) => (
                     <option key={loc} value={loc}>
                       {loc === 'Home State'
-                        ? `Home State (${profile.domicileState})`
+                        ? `Home State Only (${profile.domicileState})`
                         : loc}
                     </option>
                   ))}
@@ -676,11 +703,47 @@ export const ManualPreferenceBuilderPage: React.FC<
               </div>
 
               <div className="space-y-2">
+                <p className="text-[15px] font-bold text-[#0F172A]">
+                  4. Home State Preference ({profile.domicileState})
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      {
+                        value: 'Any State',
+                        label: 'Any State (OS / AI)',
+                      },
+                      {
+                        value: 'Prefer Home State',
+                        label: `Prefer ${profile.domicileState}`,
+                      },
+                    ] as { value: ManualHomeStatePref; label: string }[]
+                  ).map((hs) => {
+                    const active = homeStatePreference === hs.value;
+                    return (
+                      <button
+                        key={hs.value}
+                        type="button"
+                        onClick={() => setHomeStatePreference(hs.value)}
+                        className={`px-3 py-3 rounded-lg border text-sm font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-blue-700 text-white border-blue-700'
+                            : 'bg-white text-[#0F172A] border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        {hs.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
                 <label
                   htmlFor="builder-budget-pref"
                   className="block text-[15px] font-bold text-[#0F172A]"
                 >
-                  4. Budget (Total 4-Year / Programme Cost)
+                  5. Budget (Total 4-Year / Programme Cost)
                 </label>
                 <select
                   id="builder-budget-pref"
@@ -695,12 +758,35 @@ export const ManualPreferenceBuilderPage: React.FC<
                   ))}
                 </select>
               </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="builder-placement-priority"
+                  className="block text-[15px] font-bold text-[#0F172A]"
+                >
+                  6. Placement Priority
+                </label>
+                <select
+                  id="builder-placement-priority"
+                  value={placementPriority}
+                  onChange={(e) =>
+                    setPlacementPriority(e.target.value as ManualPlacementPriority)
+                  }
+                  className="w-full px-3.5 py-3 text-[15px] font-medium text-[#0F172A] bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                >
+                  {PLACEMENT_PRIORITY_OPTIONS.map((pp) => (
+                    <option key={pp} value={pp}>
+                      {pp}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* Preferred College Types */}
             <div className="space-y-3 pt-2 border-t border-slate-200">
               <p className="text-[15px] font-bold text-[#0F172A]">
-                5. Preferred College Types
+                7. Preferred College Types
               </p>
               <div className="flex flex-wrap gap-2.5">
                 {COLLEGE_TYPE_OPTIONS.map((ct) => {
@@ -729,10 +815,10 @@ export const ManualPreferenceBuilderPage: React.FC<
               </div>
             </div>
 
-            {/* Additional Preferences */}
+            {/* Other Personal Requirements */}
             <div className="space-y-3 pt-2 border-t border-slate-200">
               <p className="text-[15px] font-bold text-[#0F172A]">
-                6. Additional Preferences
+                8. Other Personal Requirements
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                 {ADDITIONAL_PREF_OPTIONS.map((opt) => {
@@ -779,7 +865,7 @@ export const ManualPreferenceBuilderPage: React.FC<
                 type="submit"
                 className="px-6 py-3 bg-blue-700 hover:bg-blue-800 text-white text-base font-bold rounded-lg shadow-xs cursor-pointer"
               >
-                Save Requirements &amp; Start Building
+                Save My Requirements &amp; Start Building
               </button>
             </div>
           </form>
@@ -959,14 +1045,15 @@ export const ManualPreferenceBuilderPage: React.FC<
             )}
 
             {/* Empty State or Draggable Choice List */}
-            {manualPrograms.length === 0 ? (
+            {manualChoices.length === 0 ? (
               <div className="border border-dashed border-slate-300 rounded-xl p-10 text-center space-y-4 bg-slate-50/60">
                 <p className="font-display text-xl font-bold text-[#0F172A]">
                   Your Manual Preference List is currently empty
                 </p>
                 <p className="text-base text-[#334155] max-w-xl mx-auto">
-                  Click <strong>+ Add</strong> next to any college branch on the College
-                  Predictor results page, or search and add programmes directly above.
+                  Click <strong>+ Add to Manual List</strong> next to any college branch
+                  on the College Predictor results page, or search and add programmes
+                  directly above.
                 </p>
                 <button
                   type="button"
@@ -978,7 +1065,7 @@ export const ManualPreferenceBuilderPage: React.FC<
               </div>
             ) : (
               <div className="border border-slate-200 rounded-xl divide-y divide-slate-200">
-                {evaluations.map(({ program: p, evalResult }, idx) => {
+                {manualChoices.map(({ program: p, evaluation: evalResult }, idx) => {
                   const isWhyOpen = Boolean(openWhyIds[p.id]);
                   return (
                     <div
@@ -1021,9 +1108,27 @@ export const ManualPreferenceBuilderPage: React.FC<
                             </div>
 
                             <div className="min-w-0 space-y-1">
-                              <h3 className="font-display text-lg sm:text-[19px] font-bold text-[#0F172A] leading-snug">
-                                {p.collegeName}
-                              </h3>
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <h3 className="font-display text-lg sm:text-[19px] font-bold text-[#0F172A] leading-snug">
+                                  {p.collegeName}
+                                </h3>
+                                {evalResult.status === 'good' ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                                    Good Match
+                                  </span>
+                                ) : evalResult.status === 'mismatch' ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-red-100 text-red-900 border border-red-300">
+                                    <XCircle className="w-3.5 h-3.5 text-red-700" />
+                                    Mismatch Alert
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-950 border border-amber-300">
+                                    <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
+                                    Review Alert
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-base font-semibold text-blue-800 leading-snug">
                                 {p.branchName}{' '}
                                 <span className="text-sm font-medium text-[#334155]">
@@ -1048,7 +1153,6 @@ export const ManualPreferenceBuilderPage: React.FC<
                               Prev. Closing Rank
                             </p>
                             <p className="font-mono tabular-nums text-[16px] font-bold text-[#0F172A]">
-                              {p.adjustedOpeningRank.toLocaleString('en-IN')}–
                               {p.adjustedClosingRank.toLocaleString('en-IN')}
                             </p>
                           </div>
@@ -1103,48 +1207,58 @@ export const ManualPreferenceBuilderPage: React.FC<
                         </div>
                       </div>
 
-                      {/* Live Requirement-Based Suggestions for this Choice */}
+                      {/* Saved Match Status & Explanation */}
                       <div className="pl-0 sm:pl-12 space-y-2">
                         {evalResult.status === 'good' ? (
-                          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5 text-[15px] font-bold text-emerald-900">
-                              <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-                              <span>{evalResult.headline}</span>
+                          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 text-[15px] font-bold text-emerald-950">
+                                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                                <span>{evalResult.headline}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleWhy(p.id)}
+                                className="text-xs font-bold text-emerald-900 underline cursor-pointer no-print"
+                              >
+                                {isWhyOpen ? 'Hide details' : 'Why am I seeing this?'}
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => toggleWhy(p.id)}
-                              className="text-sm font-bold text-emerald-900 underline cursor-pointer no-print"
-                            >
-                              Why am I seeing this?
-                            </button>
+                            <p className="text-sm font-medium text-emerald-900 pl-7">
+                              {evalResult.explanation}
+                            </p>
                           </div>
                         ) : (
                           <div className="space-y-2">
                             {evalResult.warnings.map((w) => (
                               <div
                                 key={w.id}
-                                className={`p-3.5 rounded-xl border flex flex-wrap items-start justify-between gap-3 ${
+                                className={`p-3.5 rounded-xl border space-y-1 ${
                                   w.severity === 'red'
                                     ? 'bg-red-50 border-red-200 text-red-950'
                                     : 'bg-amber-50 border-amber-200 text-amber-950'
                                 }`}
                               >
-                                <div className="flex items-start gap-2.5 text-[15px] font-bold">
-                                  {w.severity === 'red' ? (
-                                    <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
-                                  ) : (
-                                    <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                                  )}
-                                  <span>{w.title}</span>
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                  <div className="flex items-start gap-2.5 text-[15px] font-bold">
+                                    {w.severity === 'red' ? (
+                                      <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                                    ) : (
+                                      <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                                    )}
+                                    <span>{w.title}</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleWhy(p.id)}
+                                    className="text-xs font-bold underline cursor-pointer shrink-0 no-print"
+                                  >
+                                    {isWhyOpen ? 'Hide details' : 'Why am I seeing this?'}
+                                  </button>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleWhy(p.id)}
-                                  className="text-sm font-bold underline cursor-pointer shrink-0 no-print"
-                                >
-                                  Why am I seeing this?
-                                </button>
+                                <p className="text-sm font-medium opacity-90 pl-7">
+                                  {w.explanation}
+                                </p>
                               </div>
                             ))}
                           </div>
@@ -1152,9 +1266,10 @@ export const ManualPreferenceBuilderPage: React.FC<
 
                         {isWhyOpen && (
                           <div className="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-medium text-[#0F172A] leading-relaxed">
-                            <strong>Explanation:</strong> {evalResult.explanation}{' '}
+                            <strong>Evaluated against your saved requirements:</strong>{' '}
+                            {evalResult.explanation}{' '}
                             {evalResult.status !== 'good' &&
-                              'This is an advisory suggestion — you can still keep this college in your list at any position.'}
+                              'This is an advisory alert — you can keep this college in your list at any position.'}
                           </div>
                         )}
                       </div>

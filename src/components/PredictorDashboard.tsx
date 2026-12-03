@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  X,
   XCircle,
 } from 'lucide-react';
 import { INDIAN_STATES_AND_UTS, getNeighboringStates } from '../data/indianStates';
@@ -21,18 +22,24 @@ import {
   CollegeType,
   CourseDuration,
   DegreeType,
+  ManualEvaluationResult,
   PredictedProgram,
   ProbabilityLevel,
   StudentProfile,
 } from '../types/college';
 
+export interface ManualAddFeedback {
+  program: PredictedProgram;
+  message: string;
+  evaluation: ManualEvaluationResult | null;
+  isDuplicate?: boolean;
+}
+
 interface PredictorDashboardProps {
   profile: StudentProfile;
   programs: PredictedProgram[];
-  compareIds: string[];
-  onToggleCompare: (program: PredictedProgram) => void;
   manualIds: string[];
-  manualFeedback: { message: string; isDuplicate?: boolean } | null;
+  manualFeedback: ManualAddFeedback | null;
   onDismissFeedback: () => void;
   onAddToManualPreference: (program: PredictedProgram) => void;
   onSelectProgram: (program: PredictedProgram, tab?: 'overview' | 'cutoffs') => void;
@@ -92,8 +99,6 @@ interface CollegeGroup {
 export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
   profile,
   programs,
-  compareIds,
-  onToggleCompare,
   manualIds,
   manualFeedback,
   onDismissFeedback,
@@ -299,7 +304,7 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
   };
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 space-y-6">
       {/* Top Student Summary Strip */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -350,48 +355,100 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
         </div>
       </div>
 
-      {/* Live Confirmation Message When Added to Manual Preference List */}
+      {/* Live Confirmation + Requirement Evaluation Alert Banner */}
       {manualFeedback && (
         <div
-          className={`rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          className={`rounded-xl border p-4 sm:px-5 space-y-3 ${
             manualFeedback.isDuplicate
+              ? 'bg-slate-100 border-slate-300 text-[#0F172A]'
+              : manualFeedback.evaluation?.status === 'mismatch'
+              ? 'bg-red-50 border-red-300 text-red-950'
+              : manualFeedback.evaluation?.status === 'warning'
               ? 'bg-amber-50 border-amber-300 text-amber-950'
               : 'bg-emerald-50 border-emerald-300 text-emerald-950'
           }`}
           role="status"
         >
-          <div className="flex items-center gap-2.5 text-sm font-semibold">
-            {manualFeedback.isDuplicate ? (
-              <Info className="w-4 h-4 text-amber-700 shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-            )}
-            <span>{manualFeedback.message}</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-sm sm:text-[15px] font-bold">
+              {manualFeedback.isDuplicate ? (
+                <Info className="w-5 h-5 text-blue-700 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+              )}
+              <span>
+                {manualFeedback.message}{' '}
+                <span className="font-semibold text-[#334155]">
+                  ({manualFeedback.program.shortName} —{' '}
+                  {manualFeedback.program.branchName})
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={onGoToManualBuilder}
+                className="text-sm font-bold text-blue-800 hover:underline cursor-pointer whitespace-nowrap"
+              >
+                Open Manual Preference Builder →
+              </button>
+              <button
+                type="button"
+                onClick={onDismissFeedback}
+                className="text-xs font-bold text-[#334155] hover:text-[#0F172A] cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onGoToManualBuilder}
-              className="text-sm font-bold text-blue-800 hover:underline cursor-pointer whitespace-nowrap"
-            >
-              Open Manual Preference Builder →
-            </button>
-            <button
-              type="button"
-              onClick={onDismissFeedback}
-              className="text-xs font-semibold text-[#334155] hover:text-[#0F172A] cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
+
+          {manualFeedback.evaluation && (
+            <div className="pt-2.5 border-t border-black/10 space-y-2">
+              {manualFeedback.evaluation.status === 'good' ? (
+                <div className="flex items-start gap-2.5 text-sm">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-emerald-950">
+                      {manualFeedback.evaluation.headline}
+                    </p>
+                    <p className="text-[13px] font-medium text-emerald-900 mt-0.5">
+                      {manualFeedback.evaluation.explanation}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {manualFeedback.evaluation.warnings.map((w) => (
+                    <div key={w.id} className="flex items-start gap-2 text-sm">
+                      {w.severity === 'red' ? (
+                        <XCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <p className="font-bold">{w.title}</p>
+                        <p className="text-[13px] font-medium opacity-90">
+                          {w.explanation}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  <p className="text-xs font-semibold opacity-80 pl-6">
+                    This college has been kept in your Manual Preference List — you can
+                    rearrange or remove choices anytime.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       {/* Main Split: Collapsible Left Sidebar + Results */}
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
+      <div className="flex flex-col lg:flex-row gap-5 items-start">
         {/* Left Sidebar Filters */}
         {sidebarOpen ? (
-          <aside className="w-full lg:w-[260px] shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <aside className="w-full lg:w-[240px] shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-100/90">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-blue-700" />
@@ -706,18 +763,18 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
           ) : (
             <div className="space-y-4">
               {/* Desktop Sticky Column Header Bar (No horizontal scroll) */}
-              <div className="hidden lg:flex items-center bg-slate-100/95 border border-slate-300 rounded-xl px-5 py-3 text-[13px] xl:text-[14px] font-bold text-[#1E293B]">
-                <div className="w-[235px] xl:w-[255px] shrink-0 pr-4">
+              <div className="hidden lg:flex items-center bg-slate-100/95 border border-slate-300 rounded-xl px-4 xl:px-5 py-3 text-[13px] xl:text-[14px] font-bold text-[#1E293B]">
+                <div className="w-[215px] xl:w-[235px] shrink-0 pr-4">
                   College Name & Info
                 </div>
-                <div className="flex-1 min-w-0 grid grid-cols-[minmax(135px,1.4fr)_72px_72px_62px_100px_156px_84px] gap-2.5 items-center">
+                <div className="flex-1 min-w-0 grid grid-cols-[minmax(115px,1.25fr)_62px_62px_50px_90px_136px_96px] min-[1360px]:grid-cols-[minmax(140px,1.3fr)_68px_68px_56px_96px_146px_164px] gap-1.5 min-[1360px]:gap-2 items-center">
                   <div>Branch</div>
                   <div className="text-right">Avg. Pkg</div>
                   <div className="text-right">Median</div>
                   <div className="text-right">Placed</div>
                   <div>Probability</div>
                   <div className="text-right">Open / Close</div>
-                  <div className="text-right">Compare</div>
+                  <div className="text-right">Manual List</div>
                 </div>
               </div>
 
@@ -731,7 +788,7 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                   >
                     <div className="flex flex-col lg:flex-row">
                       {/* Left Side: College Identity Panel */}
-                      <div className="lg:w-[250px] xl:w-[270px] shrink-0 bg-slate-50/75 border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-4">
+                      <div className="lg:w-[225px] xl:w-[245px] shrink-0 bg-slate-50/75 border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-4">
                         <div className="space-y-3">
                           <div className="flex items-start gap-3">
                             <div
@@ -798,9 +855,7 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                         </div>
 
                         {group.branches.map((prog) => {
-                          const isCompared = compareIds.includes(prog.id);
                           const isInManual = manualIds.includes(prog.id);
-                          const compareMaxed = compareIds.length >= 5 && !isCompared;
 
                           return (
                             <div
@@ -808,7 +863,7 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                               className="px-4 sm:px-5 py-3.5 hover:bg-blue-50/35 transition-colors"
                             >
                               {/* Desktop Grid Row — fits cleanly without horizontal scroll */}
-                              <div className="hidden lg:grid grid-cols-[minmax(135px,1.4fr)_72px_72px_62px_100px_156px_84px] gap-2.5 items-center">
+                              <div className="hidden lg:grid grid-cols-[minmax(115px,1.25fr)_62px_62px_50px_90px_136px_96px] min-[1360px]:grid-cols-[minmax(140px,1.3fr)_68px_68px_56px_96px_146px_164px] gap-1.5 min-[1360px]:gap-2 items-center">
                                 {/* Branch Name */}
                                 <div className="min-w-0 pr-1">
                                   <button
@@ -822,17 +877,6 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                                     <p className="text-[13px] font-medium text-[#334155] leading-snug truncate">
                                       {prog.degree} · {prog.duration}
                                     </p>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => onAddToManualPreference(prog)}
-                                    className={`mt-1 text-xs font-bold cursor-pointer inline-flex items-center gap-1 ${
-                                      isInManual
-                                        ? 'text-emerald-700'
-                                        : 'text-[#334155] hover:text-blue-700 hover:underline'
-                                    }`}
-                                  >
-                                    {isInManual ? '✓ In Manual List' : '+ Save to Manual List'}
                                   </button>
                                 </div>
 
@@ -869,36 +913,37 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                                   </button>
                                 </div>
 
-                                {/* + Add to Compare */}
+                                {/* + Add to Manual List */}
                                 <div className="text-right">
                                   <button
                                     type="button"
-                                    disabled={compareMaxed}
-                                    onClick={() => onToggleCompare(prog)}
+                                    onClick={() => onAddToManualPreference(prog)}
                                     title={
-                                      compareMaxed
-                                        ? 'Maximum 5 options can be compared at once'
-                                        : isCompared
-                                        ? 'Remove from Compare Colleges'
-                                        : 'Add to Compare Colleges'
+                                      isInManual
+                                        ? 'Already added to Manual Preference List'
+                                        : 'Add to Manual Preference List'
                                     }
-                                    className={`inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-[13px] font-bold border transition-colors whitespace-nowrap ${
-                                      isCompared
-                                        ? 'bg-emerald-700 text-white border-emerald-700 cursor-pointer'
-                                        : compareMaxed
-                                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                                        : 'bg-white text-blue-700 border-blue-400 hover:bg-blue-50 cursor-pointer'
+                                    className={`inline-flex items-center justify-center gap-1 px-2.5 min-[1360px]:px-3 py-1.5 rounded-lg text-[13px] font-bold border transition-colors whitespace-nowrap cursor-pointer ${
+                                      isInManual
+                                        ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
+                                        : 'bg-white text-blue-700 border-blue-400 hover:bg-blue-50'
                                     }`}
                                   >
-                                    {isCompared ? (
+                                    {isInManual ? (
                                       <>
-                                        <Check className="w-3.5 h-3.5" />
+                                        <Check className="w-3.5 h-3.5 shrink-0" />
                                         <span>Added</span>
                                       </>
                                     ) : (
                                       <>
-                                        <Plus className="w-3.5 h-3.5" />
-                                        <span>Add</span>
+                                        <Plus className="w-3.5 h-3.5 shrink-0" />
+                                        <span>
+                                          Add
+                                          <span className="hidden min-[1360px]:inline">
+                                            {' '}
+                                            to Manual List
+                                          </span>
+                                        </span>
                                       </>
                                     )}
                                   </button>
@@ -960,39 +1005,23 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                                 </div>
 
                                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                                  <div className="flex items-center gap-3">
-                                    <button
-                                      type="button"
-                                      onClick={() => onOpenRoundWiseModal(prog)}
-                                      className="text-[13px] font-bold text-blue-700 hover:underline cursor-pointer"
-                                    >
-                                      View Round-wise Details →
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => onAddToManualPreference(prog)}
-                                      className={`text-xs font-bold cursor-pointer ${
-                                        isInManual
-                                          ? 'text-emerald-700'
-                                          : 'text-[#334155] hover:text-blue-700'
-                                      }`}
-                                    >
-                                      {isInManual ? '✓ In Manual List' : '+ Manual List'}
-                                    </button>
-                                  </div>
                                   <button
                                     type="button"
-                                    disabled={compareMaxed}
-                                    onClick={() => onToggleCompare(prog)}
-                                    className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-[13px] font-bold border ${
-                                      isCompared
-                                        ? 'bg-emerald-700 text-white border-emerald-700 cursor-pointer'
-                                        : compareMaxed
-                                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                                        : 'bg-white text-blue-700 border-blue-400 hover:bg-blue-50 cursor-pointer'
+                                    onClick={() => onOpenRoundWiseModal(prog)}
+                                    className="text-[13px] font-bold text-blue-700 hover:underline cursor-pointer"
+                                  >
+                                    View Round-wise Details →
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => onAddToManualPreference(prog)}
+                                    className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-[13px] font-bold border cursor-pointer ${
+                                      isInManual
+                                        ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
+                                        : 'bg-white text-blue-700 border-blue-400 hover:bg-blue-50'
                                     }`}
                                   >
-                                    {isCompared ? (
+                                    {isInManual ? (
                                       <>
                                         <Check className="w-3.5 h-3.5" />
                                         <span>Added</span>
@@ -1000,7 +1029,7 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                                     ) : (
                                       <>
                                         <Plus className="w-3.5 h-3.5" />
-                                        <span>Add</span>
+                                        <span>Add to Manual List</span>
                                       </>
                                     )}
                                   </button>
@@ -1045,6 +1074,77 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
           {journeyTrackerNode}
         </div>
       </div>
+
+      {/* Floating Immediate Alert Notification (visible even when scrolled down) */}
+      {manualFeedback && (
+        <div
+          className={`fixed bottom-5 right-5 z-40 w-[calc(100vw-2.5rem)] max-w-md rounded-2xl border p-4 shadow-2xl ${
+            manualFeedback.isDuplicate
+              ? 'bg-white border-slate-300 text-[#0F172A]'
+              : manualFeedback.evaluation?.status === 'mismatch'
+              ? 'bg-red-50 border-red-300 text-red-950'
+              : manualFeedback.evaluation?.status === 'warning'
+              ? 'bg-amber-50 border-amber-300 text-amber-950'
+              : 'bg-emerald-50 border-emerald-300 text-emerald-950'
+          }`}
+          role="alert"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              {manualFeedback.isDuplicate ? (
+                <Info className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
+              ) : manualFeedback.evaluation?.status === 'mismatch' ? (
+                <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+              ) : manualFeedback.evaluation?.status === 'warning' ? (
+                <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-1">
+                <p className="text-sm font-bold">{manualFeedback.message}</p>
+                <p className="text-xs font-semibold text-[#334155]">
+                  {manualFeedback.program.shortName} —{' '}
+                  {manualFeedback.program.branchName}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onDismissFeedback}
+              className="p-1 rounded-lg hover:bg-black/5 text-[#334155] cursor-pointer shrink-0"
+              aria-label="Close notification"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {manualFeedback.evaluation && (
+            <div className="mt-2.5 pt-2.5 border-t border-black/10 space-y-1.5 text-xs">
+              <p className="font-bold">{manualFeedback.evaluation.headline}</p>
+              <p className="font-medium opacity-90 leading-relaxed">
+                {manualFeedback.evaluation.explanation}
+              </p>
+            </div>
+          )}
+
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onGoToManualBuilder}
+              className="text-xs font-bold text-blue-800 hover:underline cursor-pointer"
+            >
+              View Manual Preference List ({manualIds.length}) →
+            </button>
+            <button
+              type="button"
+              onClick={onDismissFeedback}
+              className="text-xs font-semibold text-[#334155] hover:text-[#0F172A] cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -19,8 +19,8 @@ interface CollegeDetailModalProps {
   program: PredictedProgram;
   profile: StudentProfile;
   initialTab?: 'overview' | 'cutoffs' | 'placements' | 'fees';
-  isCompared: boolean;
-  onToggleCompare: (program: PredictedProgram) => void;
+  isInManualList: boolean;
+  onAddToManualPreference: (program: PredictedProgram) => void;
   onBookCounselling: () => void;
   onClose: () => void;
 }
@@ -29,8 +29,8 @@ export const CollegeDetailModal: React.FC<CollegeDetailModalProps> = ({
   program,
   profile,
   initialTab = 'overview',
-  isCompared,
-  onToggleCompare,
+  isInManualList,
+  onAddToManualPreference,
   onBookCounselling,
   onClose,
 }) => {
@@ -454,22 +454,22 @@ export const CollegeDetailModal: React.FC<CollegeDetailModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onToggleCompare(program)}
+              onClick={() => onAddToManualPreference(program)}
               className={`px-4 py-2 text-sm font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                isCompared
+                isInManualList
                   ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
                   : 'bg-blue-700 hover:bg-blue-800 text-white'
               }`}
             >
-              {isCompared ? (
+              {isInManualList ? (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>Added to Compare</span>
+                  <span>Added to Manual List</span>
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4" />
-                  <span>Add to Compare</span>
+                  <span>Add to Manual List</span>
                 </>
               )}
             </button>

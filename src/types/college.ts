@@ -168,12 +168,21 @@ export type ManualLocationPref =
   | 'West India'
   | 'Anywhere in India';
 
+export type ManualHomeStatePref = 'Prefer Home State' | 'Any State';
+
+export type ManualPlacementPriority =
+  | 'High Package Focus'
+  | 'High Placement % Focus'
+  | 'Balanced Placements & Academics';
+
 export interface ManualRequirements {
   priority: ManualPriority;
   preferredBranches: string[];
   locationPreference: ManualLocationPref;
+  homeStatePreference?: ManualHomeStatePref;
   preferredCollegeTypes: CollegeType[];
   budget: BudgetBand;
+  placementPriority?: ManualPlacementPriority;
   additionalRequirements: string[];
 }
 
@@ -189,6 +198,12 @@ export interface ManualEvaluationResult {
   headline: string;
   explanation: string;
   warnings: ManualWarning[];
+}
+
+export interface ManualPreferenceChoice {
+  program: PredictedProgram;
+  evaluation: ManualEvaluationResult;
+  addedAt: string;
 }
 
 export interface ManualOrderAlert {
