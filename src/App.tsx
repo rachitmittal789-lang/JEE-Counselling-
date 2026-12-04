@@ -16,6 +16,7 @@ import { PreferenceSheetPage } from './components/PreferenceSheetPage';
 import { ProfileModal } from './components/ProfileModal';
 import { RoundWiseCutoffModal } from './components/RoundWiseCutoffModal';
 import { TopNav } from './components/TopNav';
+import { VideoGuidesPage } from './components/VideoGuidesPage';
 import {
   AppSection,
   ManualPreferenceChoice,
@@ -32,6 +33,7 @@ export default function App() {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [showLanding, setShowLanding] = useState<boolean>(true);
   const [activeSection, setActiveSection] = useState<AppSection>('predictor');
+  const [passUnlocked, setPassUnlocked] = useState<boolean>(false);
 
   // Collection B: Independent Compare Colleges selections (managed exclusively inside Compare Colleges)
   const [compareSelections, setCompareSelections] = useState<string[]>([]);
@@ -327,6 +329,17 @@ export default function App() {
             onClearAll={handleClearCompareSelections}
             onBackToPredictor={() => handleNavigate('predictor')}
             onBookCounselling={openStandardBooking}
+          />
+        )}
+
+        {activeSection === 'videos' && (
+          <VideoGuidesPage
+            profile={profile}
+            passUnlocked={passUnlocked}
+            onTogglePassUnlocked={setPassUnlocked}
+            onGoToPredictor={() => handleNavigate('predictor')}
+            onGoToPreferenceGenerator={() => handleNavigate('preference')}
+            onGoToManualBuilder={() => handleNavigate('manual')}
           />
         )}
 

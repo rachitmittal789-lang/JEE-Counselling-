@@ -216,4 +216,5 @@ export type AppSection =
   | 'preference'
   | 'manual'
   | 'compare'
+  | 'videos'
   | 'counselling';

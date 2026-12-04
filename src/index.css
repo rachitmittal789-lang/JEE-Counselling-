@@ -21,6 +21,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Subtle PW floating blue-and-white light animations (compositor-only) */
 @keyframes pw-light-drift {
   0% {
