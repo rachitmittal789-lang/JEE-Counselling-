@@ -33,6 +33,7 @@ import {
   StudentProfile,
 } from '../types/college';
 import { evaluateManualOrder } from '../utils/manualPreferenceEvaluator';
+import { CollegeEmblem } from './CollegeEmblem';
 import { CutoffDetailsModal } from './CutoffDetailsModal';
 
 const BRANCH_OPTIONS = [
@@ -1103,12 +1104,12 @@ export const ManualPreferenceBuilderPage: React.FC<
 
                           {/* College Crest + Prominent College & Branch Names */}
                           <div className="flex items-start gap-3 min-w-0">
-                            <div
-                              className="hidden sm:flex w-11 h-11 rounded-xl items-center justify-center text-white font-display font-bold text-xs shrink-0 mt-0.5"
-                              style={{ backgroundColor: p.crestBg }}
-                            >
-                              {p.crestCode}
-                            </div>
+                            <CollegeEmblem
+                              crestCode={p.crestCode}
+                              collegeType={p.collegeType}
+                              collegeName={p.collegeName}
+                              className="hidden sm:flex bg-slate-50/90 border-slate-200/90 mt-0.5"
+                            />
 
                             <div className="min-w-0 space-y-1">
                               <div className="flex flex-wrap items-center gap-2.5">

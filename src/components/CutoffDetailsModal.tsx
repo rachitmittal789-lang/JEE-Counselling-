@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { PredictedProgram, StudentProfile } from '../types/college';
 import { getCutoffProfileMetadata } from '../utils/historicalCutoffs';
+import { CollegeEmblem } from './CollegeEmblem';
 
 interface CutoffDetailsModalProps {
   program: PredictedProgram;
@@ -138,12 +139,12 @@ export const CutoffDetailsModal: React.FC<CutoffDetailsModalProps> = ({
         {/* Top Header: College Name, Branch Name, Counselling Year */}
         <div className="px-6 sm:px-8 py-5 sm:py-6 border-b border-slate-200 bg-white flex items-start justify-between gap-4 shrink-0">
           <div className="flex items-start gap-4 min-w-0">
-            <div
-              className="hidden sm:flex w-12 h-12 rounded-xl items-center justify-center text-white font-display font-bold text-xs tracking-tight shrink-0 mt-0.5"
-              style={{ backgroundColor: program.crestBg }}
-            >
-              {program.crestCode}
-            </div>
+            <CollegeEmblem
+              crestCode={program.crestCode}
+              collegeType={program.collegeType}
+              collegeName={program.collegeName}
+              className="hidden sm:flex bg-slate-50/90 border-slate-200/90 mt-0.5"
+            />
             <div className="min-w-0 space-y-1">
               <p className="text-sm font-bold text-blue-700">
                 Counselling Year: JoSAA 2025

@@ -27,6 +27,7 @@ import {
   ProbabilityLevel,
   StudentProfile,
 } from '../types/college';
+import { CollegeEmblem } from './CollegeEmblem';
 
 export interface ManualAddFeedback {
   program: PredictedProgram;
@@ -767,10 +768,10 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                 <div className="w-[215px] xl:w-[235px] shrink-0 pr-4">
                   College Name & Info
                 </div>
-                <div className="flex-1 min-w-0 grid grid-cols-[minmax(115px,1.25fr)_62px_62px_50px_90px_136px_96px] min-[1360px]:grid-cols-[minmax(140px,1.3fr)_68px_68px_56px_96px_146px_164px] gap-1.5 min-[1360px]:gap-2 items-center">
+                <div className="flex-1 min-w-0 grid grid-cols-[minmax(95px,1.1fr)_62px_94px_48px_86px_126px_92px] min-[1360px]:grid-cols-[minmax(108px,1.2fr)_66px_100px_52px_88px_132px_146px] gap-1.5 min-[1360px]:gap-2 items-center">
                   <div>Branch</div>
                   <div className="text-right">Avg. Pkg</div>
-                  <div className="text-right">Median</div>
+                  <div className="text-right whitespace-nowrap">College Fees</div>
                   <div className="text-right">Placed</div>
                   <div>Probability</div>
                   <div className="text-right">Open / Close</div>
@@ -791,12 +792,11 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                       <div className="lg:w-[225px] xl:w-[245px] shrink-0 bg-slate-50/75 border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-4">
                         <div className="space-y-3">
                           <div className="flex items-start gap-3">
-                            <div
-                              className="w-11 h-11 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs tracking-tight shrink-0 shadow-xs"
-                              style={{ backgroundColor: group.crestBg }}
-                            >
-                              {group.crestCode}
-                            </div>
+                            <CollegeEmblem
+                              crestCode={group.crestCode}
+                              collegeType={group.collegeType}
+                              collegeName={group.collegeName}
+                            />
                             <div className="min-w-0">
                               <button
                                 type="button"
@@ -863,7 +863,7 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                               className="px-4 sm:px-5 py-3.5 hover:bg-blue-50/35 transition-colors"
                             >
                               {/* Desktop Grid Row — fits cleanly without horizontal scroll */}
-                              <div className="hidden lg:grid grid-cols-[minmax(115px,1.25fr)_62px_62px_50px_90px_136px_96px] min-[1360px]:grid-cols-[minmax(140px,1.3fr)_68px_68px_56px_96px_146px_164px] gap-1.5 min-[1360px]:gap-2 items-center">
+                              <div className="hidden lg:grid grid-cols-[minmax(95px,1.1fr)_62px_94px_48px_86px_126px_92px] min-[1360px]:grid-cols-[minmax(108px,1.2fr)_66px_100px_52px_88px_132px_146px] gap-1.5 min-[1360px]:gap-2 items-center">
                                 {/* Branch Name */}
                                 <div className="min-w-0 pr-1">
                                   <button
@@ -885,9 +885,9 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                                   ₹{prog.branchAvgPackageLpa}L
                                 </div>
 
-                                {/* Median Package */}
-                                <div className="text-right font-mono tabular-nums text-[15px] font-bold text-[#0F172A] whitespace-nowrap">
-                                  ₹{prog.branchMedianPackageLpa}L
+                                {/* College Fees */}
+                                <div className="text-right font-mono tabular-nums text-[14px] min-[1360px]:text-[15px] font-bold text-[#0F172A] whitespace-nowrap">
+                                  ₹{(prog.fees.estimatedTotal / 100000).toFixed(1)} Lakhs
                                 </div>
 
                                 {/* Placement % */}
@@ -979,10 +979,10 @@ export const PredictorDashboard: React.FC<PredictorDashboardProps> = ({
                                   </div>
                                   <div>
                                     <p className="text-xs font-bold text-[#334155]">
-                                      Median Package
+                                      College Fees
                                     </p>
                                     <p className="font-mono tabular-nums text-[15px] font-bold text-[#0F172A]">
-                                      ₹{prog.branchMedianPackageLpa} LPA
+                                      ₹{(prog.fees.estimatedTotal / 100000).toFixed(1)} Lakhs
                                     </p>
                                   </div>
                                   <div>

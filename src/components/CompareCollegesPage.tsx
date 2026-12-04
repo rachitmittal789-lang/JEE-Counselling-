@@ -23,6 +23,7 @@ import {
 import { MotionConfig, motion } from 'motion/react';
 import { PredictedProgram, ProbabilityLevel, StudentProfile } from '../types/college';
 import { estimateDistanceText } from '../utils/predictionEngine';
+import { CollegeEmblem } from './CollegeEmblem';
 
 interface CompareCollegesPageProps {
   selectedPrograms: PredictedProgram[];
@@ -753,12 +754,11 @@ export const CompareCollegesPage: React.FC<CompareCollegesPageProps> = ({
           {selectedPrograms.length === 1 && (
             <div className="max-w-2xl mx-auto bg-blue-50/80 border border-blue-200 rounded-xl px-5 py-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs shrink-0"
-                  style={{ backgroundColor: selectedPrograms[0].crestBg }}
-                >
-                  {selectedPrograms[0].crestCode}
-                </div>
+                <CollegeEmblem
+                  crestCode={selectedPrograms[0].crestCode}
+                  collegeType={selectedPrograms[0].collegeType}
+                  collegeName={selectedPrograms[0].collegeName}
+                />
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-blue-900">
                     Selected for Comparison (1 / 5)
@@ -1092,12 +1092,12 @@ export const CompareCollegesPage: React.FC<CompareCollegesPageProps> = ({
                   <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-3">
                       <div className="flex items-start gap-3">
-                        <div
-                          className="w-11 h-11 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs shrink-0 shadow-xs mt-0.5"
-                          style={{ backgroundColor: prog.crestBg }}
-                        >
-                          {prog.crestCode}
-                        </div>
+                        <CollegeEmblem
+                          crestCode={prog.crestCode}
+                          collegeType={prog.collegeType}
+                          collegeName={prog.collegeName}
+                          className="bg-slate-50/90 border-slate-200/90 mt-0.5"
+                        />
                         <div className="min-w-0 space-y-0.5">
                           <h2 className="font-display text-lg font-bold text-[#0F172A] leading-snug">
                             {prog.collegeName}
@@ -1330,12 +1330,11 @@ export const CompareCollegesPage: React.FC<CompareCollegesPageProps> = ({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-3 min-w-0">
-                            <div
-                              className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs shrink-0"
-                              style={{ backgroundColor: prog.crestBg }}
-                            >
-                              {prog.crestCode}
-                            </div>
+                            <CollegeEmblem
+                              crestCode={prog.crestCode}
+                              collegeType={prog.collegeType}
+                              collegeName={prog.collegeName}
+                            />
                             <div className="min-w-0">
                               <p className="font-display text-[17px] font-bold text-[#0F172A] leading-snug">
                                 {prog.shortName}

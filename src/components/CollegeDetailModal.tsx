@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PredictedProgram, StudentProfile } from '../types/college';
 import { estimateDistanceText } from '../utils/predictionEngine';
+import { CollegeEmblem } from './CollegeEmblem';
 
 interface CollegeDetailModalProps {
   program: PredictedProgram;
@@ -110,12 +111,12 @@ export const CollegeDetailModal: React.FC<CollegeDetailModalProps> = ({
 
           <div className="absolute bottom-4 left-6 right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="flex items-center gap-3.5">
-              <div
-                className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs tracking-tight border border-white/25 shrink-0"
-                style={{ backgroundColor: program.crestBg }}
-              >
-                {program.crestCode}
-              </div>
+              <CollegeEmblem
+                crestCode={program.crestCode}
+                collegeType={program.collegeType}
+                collegeName={program.collegeName}
+                className="bg-white/95 border-white/40 shadow-sm"
+              />
               <div>
                 <h2
                   id="college-detail-title"

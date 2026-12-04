@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { PredictedProgram, StudentProfile } from '../types/college';
 import { buildHistoricalCutoffs } from '../utils/historicalCutoffs';
+import { CollegeEmblem } from './CollegeEmblem';
 
 interface RoundWiseCutoffModalProps {
   program: PredictedProgram;
@@ -101,12 +102,11 @@ export const RoundWiseCutoffModal: React.FC<RoundWiseCutoffModalProps> = ({
         {/* Modal Header */}
         <div className="px-6 py-5 border-b border-slate-200 flex items-start justify-between gap-4 bg-white">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs tracking-tight shrink-0 shadow-xs"
-              style={{ backgroundColor: program.crestBg }}
-            >
-              {program.crestCode}
-            </div>
+            <CollegeEmblem
+              crestCode={program.crestCode}
+              collegeType={program.collegeType}
+              collegeName={program.collegeName}
+            />
             <div className="min-w-0">
               <h2
                 id="roundwise-modal-title"
