@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  Building2,
-  GitCompare,
+  CheckCircle2,
   Info,
-  ListChecks,
 } from 'lucide-react';
 import { INDIAN_STATES_AND_UTS } from '../data/indianStates';
 import { Category, Gender, StudentProfile } from '../types/college';
 import { getCategoryRankNote } from '../utils/predictionEngine';
+import { CollegeEmblem } from './CollegeEmblem';
 import { PwLogo } from './PwLogo';
 
 interface LandingPageProps {
@@ -46,23 +45,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     initialProfile?.jeeAdvancedRank ? String(initialProfile.jeeAdvancedRank) : ''
   );
   const [error, setError] = useState<string | null>(null);
+  const [demoApplied, setDemoApplied] = useState(false);
 
-  const applySamplePreset = (preset: {
-    name: string;
-    rank: number;
-    advRank?: number;
-    cat: Category;
-    state: string;
-    gen: Gender;
-  }) => {
-    setFullName(preset.name);
+  const applySamplePreset = () => {
+    setFullName('Aarav Sharma');
     setEmail('student.demo@example.com');
-    setJeeMainRank(String(preset.rank));
-    setJeeAdvancedRank(preset.advRank ? String(preset.advRank) : '');
-    setCategory(preset.cat);
-    setDomicileState(preset.state);
-    setGender(preset.gen);
+    setJeeMainRank('12500');
+    setJeeAdvancedRank('');
+    setCategory('General');
+    setDomicileState('Uttar Pradesh');
+    setGender('Male');
     setError(null);
+    setDemoApplied(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -106,155 +100,168 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0B2254] text-white">
-      {/* Clean Hero Header */}
-      <div className="relative flex-1 flex items-center">
-        {/* Subtle architectural grid lines */}
+    <div className="min-h-screen flex flex-col bg-[#07163B] text-white">
+      {/* Executive Hero Surface with Radial Blue Glow */}
+      <div className="relative flex-1 flex items-center overflow-hidden">
+        {/* Layered Deep Navy + Radial Blue Illumination */}
         <div
-          className="absolute inset-0 opacity-[0.07] pointer-events-none"
+          className="absolute inset-0 pointer-events-none"
           style={{
-            backgroundImage:
-              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
+            background:
+              'radial-gradient(circle at 18% 24%, rgba(37, 99, 235, 0.36) 0%, rgba(29, 78, 216, 0.14) 38%, transparent 68%), radial-gradient(circle at 78% 72%, rgba(14, 165, 233, 0.18) 0%, rgba(30, 64, 175, 0.10) 42%, transparent 72%), linear-gradient(155deg, #0B2254 0%, #091B45 55%, #06122E 100%)',
           }}
           aria-hidden="true"
         />
 
-        <div className="relative w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-16">
+        {/* Subtle Architectural Grid Overlay */}
+        <div
+          className="absolute inset-0 opacity-[0.06] pointer-events-none"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+            maskImage:
+              'radial-gradient(ellipse 85% 80% at 35% 45%, #000 35%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 85% 80% at 35% 45%, #000 35%, transparent 100%)',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-8 lg:py-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Left Side: Brand, Headline, Value Statements */}
-            <div className="lg:col-span-6 space-y-8">
+            {/* Left Side: Brand, Headline Hierarchy, Stat Cards, Visual Preview & Demo Pill */}
+            <div className="lg:col-span-6 space-y-6">
+              {/* Brand Lockup */}
               <div className="flex items-center gap-3.5">
                 <PwLogo variant="light" size="lg" />
                 <div>
                   <p className="font-display font-bold text-lg tracking-tight text-white">
                     Physics Wallah
                   </p>
-                  <p className="text-xs text-blue-200 font-medium">
+                  <p className="text-xs text-blue-200/90 font-medium">
                     Engineering Admissions Guidance
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-4">
+              {/* Top Pill Badge & Crisp Headline Hierarchy */}
+              <div className="space-y-3.5">
+                <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-blue-400/15 border border-blue-300/30 text-blue-100 text-xs font-semibold tracking-wide backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+                  <span>✨ JoSAA &amp; CSAB Counselling Edition</span>
+                </div>
+
                 <h1
-                  className="font-display font-extrabold tracking-tight text-white leading-[1.12]"
+                  className="font-display font-extrabold tracking-tight text-white leading-[1.08]"
                   style={{
-                    fontSize: 'clamp(2.25rem, 4vw, 3.5rem)',
+                    fontSize: 'clamp(2.25rem, 3.8vw, 3.35rem)',
                     textWrap: 'balance',
                   }}
                 >
                   PW JEE College Predictor
                 </h1>
-                <p className="text-lg sm:text-xl font-medium text-blue-100">
-                  Find Your College. Compare Your Options. Make the Right Choice.
-                </p>
-                <p className="text-base text-blue-200/90 leading-relaxed max-w-xl">
-                  Find the right engineering college based on your JEE Main rank,
-                  category, preferences and admission requirements.
+
+                <p className="text-base sm:text-lg font-medium text-blue-100/90 leading-snug max-w-xl">
+                  Predict top IITs, NITs, IIITs &amp; GFTIs and build rank-smart counselling choices.
                 </p>
               </div>
 
-              {/* Three Trust / Value Statements */}
-              <div className="space-y-4 pt-2 max-w-lg">
-                <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                    <Building2 className="w-5 h-5 text-blue-200" />
-                  </div>
-                  <div>
-                    <p className="text-base font-semibold text-white">
-                      Explore IITs, NITs, IIITs and GFTIs.
-                    </p>
-                    <p className="text-sm text-blue-200/80">
-                      Filter across Home State, Other State, and All-India seat pools.
-                    </p>
-                  </div>
+              {/* 3-Column Glassmorphic Stat Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="rounded-xl bg-white/[0.07] backdrop-blur-md border border-white/15 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+                  <p className="font-display font-extrabold text-xl sm:text-2xl text-white tabular-nums tracking-tight">
+                    100+
+                  </p>
+                  <p className="text-xs font-semibold text-blue-50 mt-1 leading-snug">
+                    Premier Institutes
+                  </p>
+                  <p className="text-[11px] text-blue-200/80 mt-0.5">
+                    (IITs, NITs, IIITs)
+                  </p>
                 </div>
 
-                <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                    <GitCompare className="w-5 h-5 text-blue-200" />
-                  </div>
-                  <div>
-                    <p className="text-base font-semibold text-white">
-                      Compare colleges, branches, placements and fees.
-                    </p>
-                    <p className="text-sm text-blue-200/80">
-                      Evaluate 2–5 shortlisted programmes side by side before locking choices.
-                    </p>
-                  </div>
+                <div className="rounded-xl bg-white/[0.07] backdrop-blur-md border border-white/15 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+                  <p className="font-display font-extrabold text-xl sm:text-2xl text-white tabular-nums tracking-tight">
+                    6 Years
+                  </p>
+                  <p className="text-xs font-semibold text-blue-50 mt-1 leading-snug">
+                    JoSAA Round-wise Cutoffs
+                  </p>
+                  <p className="text-[11px] text-blue-200/80 mt-0.5">
+                    Category &amp; Quota Synced
+                  </p>
                 </div>
 
-                <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                    <ListChecks className="w-5 h-5 text-blue-200" />
-                  </div>
-                  <div>
-                    <p className="text-base font-semibold text-white">
-                      Generate personalized college preference lists.
-                    </p>
-                    <p className="text-sm text-blue-200/80">
-                      Build Branch-First, College-First, or Balanced JoSAA preference sheets.
-                    </p>
-                  </div>
+                <div className="rounded-xl bg-white/[0.07] backdrop-blur-md border border-white/15 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+                  <p className="font-display font-extrabold text-xl sm:text-2xl text-white tabular-nums tracking-tight">
+                    3 Modes
+                  </p>
+                  <p className="text-xs font-semibold text-blue-50 mt-1 leading-snug">
+                    Smart Preference Lists
+                  </p>
+                  <p className="text-[11px] text-blue-200/80 mt-0.5">
+                    Branch · College · Balanced
+                  </p>
                 </div>
               </div>
 
-              {/* Quick Demo Presets for Executive Walkthrough */}
-              <div className="pt-2 border-t border-white/15 max-w-lg">
-                <p className="text-xs font-medium text-blue-200 mb-2.5">
-                  Quick Demo Fill (For Prototype Walkthrough):
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      applySamplePreset({
-                        name: 'Aarav Sharma',
-                        rank: 4200,
-                        advRank: 3100,
-                        cat: 'General',
-                        state: 'Uttar Pradesh',
-                        gen: 'Male',
-                      })
-                    }
-                    className="px-3 py-1.5 text-xs font-medium rounded-md bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors cursor-pointer"
-                  >
-                    Sample Student 1 (AIR 4,200 · Gen)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      applySamplePreset({
-                        name: 'Ananya Verma',
-                        rank: 14500,
-                        cat: 'General',
-                        state: 'Tamil Nadu',
-                        gen: 'Female',
-                      })
-                    }
-                    className="px-3 py-1.5 text-xs font-medium rounded-md bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors cursor-pointer"
-                  >
-                    Sample Student 2 (AIR 14,500 · Female)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      applySamplePreset({
-                        name: 'Rohan Patel',
-                        rank: 3400,
-                        cat: 'OBC-NCL',
-                        state: 'Gujarat',
-                        gen: 'Male',
-                      })
-                    }
-                    className="px-3 py-1.5 text-xs font-medium rounded-md bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors cursor-pointer"
-                  >
-                    Sample Student 3 (OBC-NCL 3,400)
-                  </button>
+              {/* Floating Mini Prediction Preview Card */}
+              <div className="rounded-2xl bg-white/[0.08] backdrop-blur-md border border-white/15 p-4 sm:p-5 shadow-[0_18px_40px_rgba(3,10,30,0.34),inset_0_1px_0_rgba(255,255,255,0.12)] transition-transform duration-200 hover:-translate-y-0.5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <CollegeEmblem
+                      crestCode="NITT"
+                      collegeType="NIT"
+                      collegeName="NIT Tiruchirappalli"
+                      className="bg-white/95 border-white/40 shadow-sm"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-sky-200/90">
+                        Sample Prediction Output
+                      </p>
+                      <p className="font-display font-bold text-sm sm:text-[15px] text-white leading-snug mt-0.5">
+                        NIT Tiruchirappalli • Electronics &amp; Comm.
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold tracking-wide whitespace-nowrap shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                    HIGH PROBABILITY
+                  </span>
                 </div>
+
+                <div className="mt-3.5 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-xs">
+                  <span className="font-semibold text-white tabular-nums">
+                    Avg Package: <span className="text-sky-200">₹18.5 LPA</span>
+                  </span>
+                  <span className="text-blue-100/85 tabular-nums">
+                    JoSAA Round 6 Cutoff · NIRF #9
+                  </span>
+                </div>
+              </div>
+
+              {/* Clean Clickable Quick Demo Pill Button */}
+              <div className="pt-1 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={applySamplePreset}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 ${
+                    demoApplied
+                      ? 'bg-emerald-500/25 border border-emerald-300/50 text-emerald-100 shadow-[0_4px_16px_rgba(16,185,129,0.2)]'
+                      : 'bg-white/10 hover:bg-white/18 border border-white/25 hover:border-blue-200/60 text-white shadow-[0_4px_16px_rgba(7,22,59,0.3)]'
+                  }`}
+                >
+                  <span>⚡ Auto-Fill Sample Profile (AIR 12,500)</span>
+                </button>
+                {demoApplied && (
+                  <span className="text-xs font-medium text-emerald-200">
+                    Demo profile filled — click Predict My College →
+                  </span>
+                )}
               </div>
             </div>
+
 
             {/* Right Side: Clean White Form Card */}
             <div className="lg:col-span-6">
