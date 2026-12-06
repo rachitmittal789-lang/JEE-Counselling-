@@ -96,12 +96,96 @@
   will-change: transform, opacity;
 }
 
+/* Dazzling rotating light effects for the hero PW brand emblem */
+@keyframes pw-dazzling-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pw-dazzling-counter {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes pw-dazzling-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.pw-dazzling-ring {
+  animation: pw-dazzling-spin 3.6s linear infinite;
+  will-change: transform;
+}
+
+.pw-dazzling-aura {
+  animation:
+    pw-dazzling-counter 6s linear infinite,
+    pw-dazzling-pulse 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.pw-dazzling-flare {
+  animation: pw-dazzling-spin 5.2s linear infinite;
+  will-change: transform;
+}
+
+/* Ambient hero marquee tracks for premier college names */
+@keyframes pw-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes pw-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pw-marquee-left {
+  animation: pw-marquee-left var(--marquee-duration, 42s) linear infinite;
+  will-change: transform;
+}
+
+.pw-marquee-right {
+  animation: pw-marquee-right var(--marquee-duration, 44s) linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pw-nav-light-beam,
   .pw-nav-border-gleam,
   .pw-counselling-sheen {
     animation: none !important;
     opacity: 0 !important;
+  }
+  .pw-dazzling-ring,
+  .pw-dazzling-aura,
+  .pw-dazzling-flare,
+  .pw-marquee-left,
+  .pw-marquee-right {
+    animation: none !important;
   }
 }
 
